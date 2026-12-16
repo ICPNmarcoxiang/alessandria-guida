@@ -15,6 +15,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
+  // altre pagine del sito (es. prova-gps.html): solo dalla rete, senza toccare la copia della guida
+  if (e.request.mode === 'navigate' && u.origin === location.origin && !/\/(index\.html)?$/.test(u.pathname)) return;
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
       if (r.ok) { const cp = r.clone(); clean(cp).then(x => caches.open(V).then(c => c.put('index.html', x))); }
