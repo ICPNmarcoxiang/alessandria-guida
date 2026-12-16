@@ -82,7 +82,7 @@
   var CARDS = cardsByCode();
   function mapBlock(key, page) {
     var m = WM[key]; if (!m || !wmImg[key]) return '';
-    return '<div class="wmap" id="wm-' + key + '"><div class="wm-t">🗺️ ' + m.title + '</div><div class="wm-box" style="aspect-ratio:' + m.w + '/' + m.h + '"><img src="' + wmImg[key] + '" alt="Mappa: ' + m.title + '" loading="lazy">' +
+    return '<div class="wmap" id="wm-' + key + '"><div class="wm-t">🗺️ ' + m.title + (m.bb ? '<button class="geob" type="button">🎯 Dove siamo</button>' : '') + '</div><div class="geo-msg" hidden></div><div class="wm-box"' + (m.bb ? ' data-bb="' + m.bb.join(',') + '"' : '') + ' style="aspect-ratio:' + m.w + '/' + m.h + '"><img src="' + wmImg[key] + '" alt="Mappa: ' + m.title + '" loading="lazy">' +
       (m.stops || []).map(function (q) { var sid = (q.n === '3' || q.n === '4') ? 't3' : 't' + q.n; return document.getElementById(sid) ? '<a class="mstop" href="#' + sid + '" style="left:' + q.x + '%;top:' + q.y + '%" aria-label="Tappa ' + q.n + '">' + q.n + '</a>' : ''; }).join('') +
       m.pins.map(function (p) { return '<a class="mpin' + (p.avoid ? ' avoid' : '') + (m.kind === 'souv' ? ' sv' : '') + '" data-code="' + p.code + '" href="#' + page + '-' + p.code + '" style="left:' + p.x + '%;top:' + p.y + '%" aria-label="Scheda ' + p.code + '">' + p.code + '</a>'; }).join('') +
       '</div><div class="wm-n">Toccate un\'etichetta per aprire la scheda. I cerchi rossi numerati sono le tappe.</div></div>';
@@ -119,9 +119,9 @@
     var tMap = toolPage('mappa', '🗺️', 'Strumenti', 'Mappa completa');
     var LEG = [['lg-t', '1', 'tappe'], ['', 'F', 'facoltative', '#e67e22'], ['', 'R', 'ristoranti', '#2e7d32'], ['', 'J', 'succhi', '#00897b'], ['', 'S', 'souvenir', '#8e44ad'],
       ['', 'C', 'cambio', '#b7950b'], ['', 'B', 'banca', '#6d4c41'], ['', 'A', 'bancomat', '#1f618d'], ['', '★', 'curiosità', '#d81b60'], ['', 'X', 'se avanza tempo', '#3949ab']];
-    tMap.insertAdjacentHTML('beforeend', '<p class="wm-i">La mappa del poster A3 con tutto: tappe, ristoranti, succhi, souvenir, cambio, curiosità e luoghi extra. <b>Toccate un\'etichetta</b> per aprire la sua pagina; con ＋ e － ingrandite, col dito vi spostate.</p>' +
-      '<div class="fm"><div class="fm-z"><button data-z="-1" aria-label="Rimpicciolisci">－</button><button data-z="0">⤢ Intera</button><button data-z="1" aria-label="Ingrandisci">＋</button></div>' +
-      '<div class="fm-box"><div class="fm-in" style="aspect-ratio:' + FMJ.w + '/' + FMJ.h + '"><img src="' + fmImg.getAttribute('src') + '" alt="Mappa completa di Alessandria con tutte le tappe" loading="lazy">' +
+    tMap.insertAdjacentHTML('beforeend', '<p class="wm-i">La mappa del poster A3 con tutto: tappe, ristoranti, succhi, souvenir, cambio, curiosità e luoghi extra. <b>Toccate un\'etichetta</b> per aprire la sua pagina; con ＋ e － ingrandite, col dito vi spostate. <b>🎯 Dove siamo</b> mostra il pallino blu della vostra posizione (funziona anche senza internet e resta sul telefono).</p>' +
+      '<div class="fm"><div class="fm-z"><button class="geob" type="button">🎯 Dove siamo</button><button data-z="-1" aria-label="Rimpicciolisci">－</button><button data-z="0">⤢ Intera</button><button data-z="1" aria-label="Ingrandisci">＋</button></div>' +
+      '<div class="geo-msg" hidden></div><div class="fm-box"><div class="fm-in" data-bb="' + FMJ.bb.join(',') + '" style="aspect-ratio:' + FMJ.w + '/' + FMJ.h + '"><img src="' + fmImg.getAttribute('src') + '" alt="Mappa completa di Alessandria con tutte le tappe" loading="lazy">' +
       FMJ.pins.filter(function (q) { return document.getElementById(q.h); }).map(function (q) { return '<a class="fmp" href="#' + q.h + '" style="left:' + q.x + '%;top:' + q.y + '%;width:' + q.w + '%;height:' + q.hh + '%" aria-label="' + q.c + '"></a>'; }).join('') +
       '</div></div><div class="fm-leg">' + LEG.map(function (l) { return '<span><i class="' + l[0] + '"' + (l[3] ? ' style="background:' + l[3] + '"' : '') + '>' + l[1] + '</i>' + l[2] + '</span>'; }).join('') + '<span>⚠️ fregature</span></div></div>');
   }
@@ -669,6 +669,7 @@
     run();
   })();
 
+  var FMAP = {};
   /* ================= Mappa completa: zoom ================= */
   (function () {
     var fm = $('#mappa .fm'); if (!fm) return;
@@ -683,7 +684,49 @@
     }
     fm.addEventListener('click', function (e) { var b = e.target.closest('.fm-z button'); if (!b) return; var d = +b.getAttribute('data-z'); setZ(d === 0 ? 0 : zi + d, d === 0 ? .5 : null, d === 0 ? .5 : null); });
     function init() { if (location.hash === '#mappa' && !ready && box.clientWidth) { ready = true; setZ(zi, .55, .42); } }
+    FMAP.center = function (fx, fy) { init(); setZ(Math.max(zi, 2), fx, fy); };
     window.addEventListener('hashchange', function () { setTimeout(init, 30); }); setTimeout(init, 30);
+  })();
+
+  /* ================= Dove siamo: pallino GPS sulle mappe ================= */
+  (function () {
+    var wid = null, wantCenter = null, last = null;
+    function btns(t, on) { $$('.geob').forEach(function (b) { b.textContent = t; b.classList.toggle('on', !!on); }); }
+    function msg(t) { $$('.geo-msg').forEach(function (m) { m.textContent = t || ''; m.hidden = !t; }); }
+    function clear() { $$('.gd, .ga').forEach(function (x) { x.remove(); }); }
+    function stop() { if (wid !== null && navigator.geolocation) navigator.geolocation.clearWatch(wid); wid = null; wantCenter = null; clear(); btns('🎯 Dove siamo', false); msg(''); }
+    function hhmm(t) { try { return new Date(t).toLocaleTimeString('it-IT', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }); } catch (e) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); } }
+    function place(pos) {
+      last = pos; var la = pos.coords.latitude, lo = pos.coords.longitude, acc = Math.round(pos.coords.accuracy || 0), here = null;
+      $$('[data-bb]').forEach(function (b) {
+        var bb = b.getAttribute('data-bb').split(',').map(Number);
+        var fx = (lo - bb[0]) / (bb[1] - bb[0]), fy = (bb[3] - la) / (bb[3] - bb[2]);
+        var d = $(':scope > .gd', b), a = $(':scope > .ga', b);
+        if (!(fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1)) { if (d) d.remove(); if (a) a.remove(); return; }
+        if (!d) { a = el('i', 'ga', ''); d = el('i', 'gd', ''); b.appendChild(a); b.appendChild(d); }
+        d.style.left = a.style.left = fx * 100 + '%'; d.style.top = a.style.top = fy * 100 + '%';
+        a.style.width = Math.max(2, acc / (111320 * Math.cos(la * Math.PI / 180)) / (bb[1] - bb[0]) * 200) + '%';
+        if (current && current.contains(b) && !here) here = { b: b, d: d, fx: fx, fy: fy };
+      });
+      msg(here ? '🔵 Siete qui · precisione ±' + acc + ' m · aggiornato alle ' + hhmm(pos.timestamp) : '📡 Posizione trovata (±' + acc + ' m), ma siete fuori da questa mappa: ancora in nave o lontani dalla zona?');
+      btns(here ? '🎯 Vi seguo · stop' : '🎯 Fuori mappa · stop', true);
+      if (wantCenter && here) { if (here.b.classList.contains('fm-in') && FMAP.center) FMAP.center(here.fx, here.fy); else here.d.scrollIntoView({ block: 'center', behavior: 'smooth' }); wantCenter = null; }
+    }
+    function err(e) {
+      if (e.code === 1) { stop(); msg('🚫 Il telefono non dà la posizione al sito. In Chrome: lucchetto accanto all\'indirizzo ▸ Autorizzazioni ▸ Posizione ▸ Consenti (e GPS acceso).'); }
+      else if (!last) msg(e.code === 3 ? '⏳ Il GPS ci mette un po\'… restate all\'aperto, continuo a cercare.' : '📡 GPS non disponibile adesso: controllate che la posizione del telefono sia accesa.');
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.geob'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      if (wid !== null) { stop(); return; }
+      if (!navigator.geolocation) { msg('Questo browser non dà la posizione ai siti.'); return; }
+      btns('⏳ Cerco il GPS…', true); msg('Se il telefono lo chiede, consentite la posizione: resta sul telefono, il sito non la invia a nessuno.');
+      wantCenter = b;
+      wid = navigator.geolocation.watchPosition(place, err, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+    }, true);
+    // il pallino resta aggiornato su tutte le mappe; se si esce dalle pagine con le mappe il GPS si spegne
+    window.addEventListener('hashchange', function () { setTimeout(function () { if (wid === null) return; if (!current || !$('[data-bb]', current)) stop(); else if (last) { wantCenter = true; place(last); } }, 120); });
   })();
 
   /* ================= avvio ================= */
