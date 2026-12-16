@@ -1152,11 +1152,13 @@
     window.addEventListener('hashchange', function () { if (location.hash !== '#mappa') close(); });
   })();
 
+  // Chiudi: il messaggio non torna finché la guida resta aperta (torna alla prossima apertura, solo nella sua fascia oraria).
+  // Non mostrare più: non torna mai più su questo telefono.
+  var WVIG_SHUT = {};
   // la sera, al rientro a bordo: SOLO il 24/12/2026 dalle 18:45 a mezzanotte (ora del Cairo), una volta sola
-  (function () {
+  function wvigSera() {
     var n = cairoNow();
-    if (n.date !== '2026-12-24' || n.time < '18:45' || store.get('sera')) return;
-    store.set('sera', 1);
+    if (n.date !== '2026-12-24' || n.time < '18:45' || store.get('sera') || WVIG_SHUT.sera) return;
     var mas = document.querySelector('img[src*="mascot_s_pollice"]') || document.querySelector('img[src*="mascot_s_ciao"]');
     var v = el('div', 'wvig', '<div class="wvig-c night" lang="zh-Hans" role="dialog" aria-modal="true" aria-label="今天辛苦啦">' +
       '<div class="wvig-sn" aria-hidden="true">✦ ☾ ✧ ❄ ✧ ☾ ✦</div>' +
@@ -1167,19 +1169,19 @@
       '<p class="np">今天走了不少路，回船舱好好休息一下吧 😌</p>' +
       '<p class="np">在这里，我先偷偷提前祝你：<b>圣诞快乐！</b>🎄✨</p>' +
       '<div class="wvig-f">Marco 和 Mishmish（喵～）🐾</div>' +
-      '<div class="wvig-b one"><button type="button" class="wvig-x">收到！晚安 🌙</button></div></div>');
+      '<div class="wvig-b one"><button type="button" class="wvig-x">收到！晚安 🌙</button></div><button type="button" class="wvig-no">不再显示 · non mostrare più</button></div>');
     document.body.appendChild(v);
     requestAnimationFrame(function () { v.classList.add('open'); });
     v.addEventListener('click', function (e) {
-      if (e.target === v || e.target.closest('.wvig-x')) { v.classList.remove('open'); setTimeout(function () { v.remove(); }, 260); }
+      var no = e.target.closest('.wvig-no');
+      if (e.target === v || no || e.target.closest('.wvig-x')) { WVIG_SHUT.sera = 1; if (no) store.set('sera', 1); v.classList.remove('open'); setTimeout(function () { v.remove(); }, 260); }
     });
-  })();
+  }
 
   // auguri della Vigilia: SOLO il 24/12/2026, ora del Cairo, verso l'arrivo della nave (07:00–11:00), una volta sola
-  (function () {
+  function wvigMattina() {
     var n = cairoNow();
-    if (n.date !== '2026-12-24' || n.time < '07:00' || n.time >= '11:00' || store.get('vigilia')) return;
-    store.set('vigilia', 1);
+    if (n.date !== '2026-12-24' || n.time < '07:00' || n.time >= '11:00' || store.get('vigilia') || WVIG_SHUT.vigilia) return;
     var mas = document.querySelector('img[src*="mascot_s_ciao"]');
     var v = el('div', 'wvig', '<div class="wvig-c" role="dialog" aria-modal="true" aria-label="Buona Vigilia">' +
       '<div class="wvig-sn" aria-hidden="true">✦ ✧ ❄ ✦ ✧ ❄ ✦</div>' +
@@ -1191,14 +1193,23 @@
       '<p>Oggi la Vigilia la passiamo sulla costa dove Alessandro Magno disegnò una città con la farina: catacombe, la nuova Biblioteca, caffè alla turca, il tramonto dal forte di Qaitbay. Buona visita, e godetevi ogni tappa!</p>' +
       '<p class="wvig-r">🛳️ Ricordate: <b>a bordo entro le 19:00</b>.</p>' +
       '<div class="wvig-f">Marco e Mishmish 🐾</div>' +
-      '<div class="wvig-b"><button type="button" class="wvig-go">🚢 Si parte: tappa 0</button><button type="button" class="wvig-x">Chiudi</button></div></div>');
+      '<div class="wvig-b"><button type="button" class="wvig-go">🚢 Si parte: tappa 0</button><button type="button" class="wvig-x">Chiudi</button></div><button type="button" class="wvig-no">Non mostrare più</button></div>');
     document.body.appendChild(v);
     requestAnimationFrame(function () { v.classList.add('open'); });
     v.addEventListener('click', function (e) {
       var go_ = e.target.closest('.wvig-go');
-      if (e.target === v || go_ || e.target.closest('.wvig-x')) { v.classList.remove('open'); setTimeout(function () { v.remove(); }, 260); if (go_) go('t0'); }
+      var no = e.target.closest('.wvig-no');
+      if (e.target === v || go_ || no || e.target.closest('.wvig-x')) { WVIG_SHUT.vigilia = 1; if (no) store.set('vigilia', 1); v.classList.remove('open'); setTimeout(function () { v.remove(); }, 260); if (go_) go('t0'); }
     });
-  })();
+  }
+
+  // i due messaggi del 24/12 sono già nel sito salvato sul telefono (funzionano senza rete):
+  // si controlla l'ora all'apertura, ogni 20 secondi mentre la guida è aperta e ogni volta che si torna sulla guida
+  function wvigCheck() { if (document.querySelector('.wvig')) return; wvigMattina(); if (!document.querySelector('.wvig')) wvigSera(); }
+  wvigCheck();
+  setInterval(function () { if (!document.hidden) wvigCheck(); }, 20000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wvigCheck(); });
+  window.addEventListener('pageshow', wvigCheck); window.addEventListener('focus', wvigCheck);
 
   /* ================= avvio ================= */
   route();
