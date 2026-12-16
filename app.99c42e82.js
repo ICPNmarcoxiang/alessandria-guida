@@ -171,7 +171,7 @@
     titleEl.textContent = v === home ? 'Alessandria · tappa per tappa' : ((v.classList.contains('tool') ? '🧰 ' : (LABEL[v.id] ? LABEL[v.id] + ' · ' : '')) + title(v.id));
     document.title = (v === home ? '' : title(v.id) + ' · ') + 'Alessandria tappa per tappa';
     setBnav(v);
-    if (typeof topDots !== 'undefined' && topDots) { var k = ORDER.indexOf(v.id); $$('.wdt', topDots).forEach(function (a, j) { a.classList.toggle('cur', j === k); a.classList.toggle('done', k >= 0 && j < k); if (j === k) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); }); }
+    if (typeof topDots !== 'undefined' && topDots) { var k = ORDER.indexOf(v.id); var hi = $('.wdi', topDots); if (hi) { hi.classList.toggle('cur', v === home); if (v === home) hi.setAttribute('aria-current', 'page'); else hi.removeAttribute('aria-current'); } $$('.wdt', topDots).forEach(function (a, j) { a.classList.toggle('cur', j === k); a.classList.toggle('done', k >= 0 && j < k); if (j === k) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); }); }
     if (typeof drawer !== 'undefined') $$('.wd-a', drawer).forEach(function (a) { var on = (a.getAttribute('data-id') || 'home') === (v === home ? 'home' : v.id); a.classList.toggle('cur', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   }
   function route() {
@@ -201,6 +201,7 @@
     var r = $('#indice a.drow[href="#' + id + '"]'), c = r ? r.style.getPropertyValue('--c') : '', lab = LABEL[id], walk = lab === '🚶';
     return '<a class="wdt' + (walk ? ' walk' : '') + (lab.length > 2 && !walk ? ' wide' : '') + '" data-id="' + id + '" href="#' + id + '" style="--c:' + (c || '#2b2140') + '" aria-label="' + (walk ? 'In cammino: ' : 'Tappa ' + lab + ': ') + title(id) + '">' + (walk ? '' : lab.replace('-', '·')) + '</a>';
   }).join(''));
+  topDots.insertAdjacentHTML('afterbegin', '<a class="wdi" href="#home" aria-label="Indice della giornata"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>');
   topDots.setAttribute('aria-label', 'Tappe della giornata');
   document.body.appendChild(topDots);
 
