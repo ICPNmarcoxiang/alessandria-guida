@@ -447,26 +447,75 @@
   });
 
   /* curiosità, storie e attività extra: nella tappa solo il titolo, il resto in una finestra dal basso */
-  var POPK = { sc: '🤯 Curiosità', lc: '📖 La storia', xc: '➕ Se avanza tempo' };
+  var POPK = { sc: '🤯 Curiosità', lc: '📖 La storia', xc: '➕ Se avanza tempo', facx: '🧭 Meta facoltativa', psc: '📸 Posa da provare', money: '💶 Cambio e bancomat qui vicino', frodi: '⚠️ Occhio alle fregature', phrase: '🗣️ Frasi utili' };
+  function kindOf(c) { var l = c.classList; return l.contains('facx') ? 'facx' : l.contains('psc') ? 'psc' : l.contains('money') ? 'money' : l.contains('frodi') ? 'frodi' : l.contains('phrase') ? 'phrase' : l.contains('sc') ? 'sc' : l.contains('lc') ? 'lc' : 'xc'; }
   var popSheet = el('div', 'wdrawer wpopd', '<div class="wd-in"><div class="wd-h"><b></b><button class="wd-x" aria-label="Chiudi">✕</button></div><div class="popb"></div></div>');
   document.body.appendChild(popSheet);
   var popCard = null, popHold = null;
   function popClose() {
-    if (popCard) { popCard.classList.add('mini'); popCard.classList.remove('open'); popHold.parentNode.replaceChild(popCard, popHold); popCard = popHold = null; }
+    if (popCard) { $$('.inpop', popCard).forEach(function (x) { x.classList.remove('inpop', 'open'); x.classList.add('mini'); }); popCard.classList.add('mini'); popCard.classList.remove('open'); popHold.parentNode.replaceChild(popCard, popHold); popCard = popHold = null; }
     popSheet.classList.remove('open');
   }
   function popOpen(card) {
     popClose(); closeAll(); if (typeof semSheet !== 'undefined') semSheet.classList.remove('open');
     popHold = card.cloneNode(true); card.parentNode.replaceChild(popHold, card);
     card.classList.remove('mini'); if (card.classList.contains('lc')) card.classList.add('open');
-    var k = card.classList.contains('sc') ? 'sc' : card.classList.contains('lc') ? 'lc' : 'xc';
+    $$('.mini', card).forEach(function (x) { x.classList.remove('mini'); x.classList.add('inpop'); if (x.classList.contains('lc')) x.classList.add('open'); });
+    var k = kindOf(card);
     $('.wd-h b', popSheet).textContent = POPK[k];
-    var body = $('.popb', popSheet); body.innerHTML = ''; body.appendChild(card);
+    var body = $('.popb', popSheet); body.innerHTML = ''; var wr = el('div', 'popw ' + (popHold.parentNode.tagName === 'SECTION' ? '' : popHold.parentNode.className), ''); wr.appendChild(card); body.appendChild(wr);
     popCard = card; popSheet.classList.add('open'); $('.wd-in', popSheet).scrollTop = 0;
   }
-  $$('section.tappa .sc, section.tappa .lc, section.tappa .xc').forEach(function (c) {
-    if (c.closest('.hsample')) return;
-    c.classList.add('mini'); c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0');
+  // nel tasto: tipo, numero e luogo ("Curiosità 1 sulle Catacombe"), il titolo sotto in piccolo
+  var SU = [
+    [/^Porto orientale/, 'sul Porto orientale'], [/^Porto/, 'sul porto'], [/^Palazzo di Ras el-Tin/, 'sul Palazzo di Ras el-Tin'],
+    [/^Catacombe/, 'sulle Catacombe'], [/^Colonna di Pompeo e Serapeo/, 'sulla Colonna di Pompeo e il Serapeo'], [/^Colonna di Pompeo/, 'sulla Colonna di Pompeo'],
+    [/^Bibliotheca/, 'sulla Biblioteca'], [/^Piazza Saad Zaghloul/, 'su piazza Saad Zaghloul e l\'Hotel Cecil'],
+    [/^Cattedrale copta/, 'sulla Cattedrale di San Marco'], [/^Via Nabi Daniel/, 'su via Nabi Daniel'], [/^Casa museo di Kavafis/, 'sulla casa di Kavafis'],
+    [/^Moschea del Nabi Daniel/, 'sulla moschea del Nabi Daniel e Kom el-Dikka'], [/^Mansheya ed El-Gomrok/, 'su Mansheya ed El-Gomrok'],
+    [/^Moschea Abu al-Abbas/, 'sulla moschea di Abu al-Abbas'], [/^Cittadella di Qaitbay/, 'sulla Cittadella di Qaitbay'],
+    [/^Piazza Mansheya/, 'su piazza Mansheya e Santa Caterina']
+  ];
+  // sigla dei luoghi extra sulla mappa A3
+  var XTAG = [[/Trianon/, 'X1'], [/Hotel Cecil/, 'X2'], [/Mohamed Ahmed/, 'R11'], [/Kavafis/, 'X3'], [/Opera/, 'X4'], [/greco-romano/, 'X5'], [/Kadoura/, 'R12'], [/Acquario/, 'X6'], [/Milite Ignoto/, 'X7']];
+  function su(place) {
+    place = (place || '').replace(/^📍\s*/, '').replace(/\s*\(.*$/, '').replace(/,.*$/, '').trim();
+    for (var i = 0; i < SU.length; i++) if (SU[i][0].test(place)) return SU[i][1];
+    return place ? 'su ' + place : '';
+  }
+  $$('section.tappa').forEach(function (sec) {
+    var n = { sc: 0, lc: 0, xc: 0 };
+    var n2 = { psc: 0 };
+    $$('.sc, .lc, .xc, .psc, .blk.money, .blk.frodi, .blk.phrase', sec).forEach(function (c) {
+      if (c.closest('.hsample')) return;
+      var k = kindOf(c), lab, sub, ic;
+      n[k]++;
+      if (k === 'sc') { var m = $('.sm span', c), t = $('.sh b', c); lab = 'Curiosità ' + n.sc + ' ' + su(m && m.textContent); sub = t ? t.textContent : ''; ic = '🤯'; }
+      else if (k === 'lc') { var pl = $('.lh div span', c), tl = $('.lh b', c); lab = 'La storia lunga ' + su(pl && pl.textContent); sub = tl ? tl.textContent.replace(/^📖\s*/, '') : ''; ic = '📖'; }
+      else if (k === 'money') { var codes = $$('.mgrid > *', c).map(function (x) { var m = x.textContent.match(/\b[ABC]\d{1,2}\b/); return m ? m[0] : ''; }).filter(Boolean); lab = 'Cambio e bancomat qui vicino'; sub = (codes.length ? codes.join(' · ') + ' · ' : '') + 'tocca per la lista'; ic = '💶'; }
+      else if (k === 'frodi') { var tt = $$('.fgrid > *', c).map(function (x) { var bb = $('b', x); return bb ? bb.textContent.trim() : ''; }).filter(Boolean); lab = 'Occhio alle fregature'; sub = tt.length ? tt.join(' · ') : 'tocca per leggere'; ic = '⚠️'; }
+      else if (k === 'phrase') { var nf = $$('.fpg > *', c).length; lab = 'Frasi utili qui'; sub = (nf ? nf + ' frasi in arabo · ' : '') + 'tocca per leggerle'; ic = '🗣️'; }
+      else if (k === 'psc') { n2.psc++; var pt = $('.pst b', c), pp = $('.ppl', c); lab = 'Posa ' + n2.psc + ' · ' + (pt ? pt.textContent : ''); sub = (pp ? pp.textContent + ' · ' : '') + 'tocca per vedere la posa'; ic = '📸'; }
+      else {
+        var tx = $('.xh b', c), nm = tx ? tx.textContent : '', tg = '';
+        for (var q = 0; q < XTAG.length; q++) if (XTAG[q][0].test(nm)) { tg = XTAG[q][1]; break; }
+        if (tg && tx) tx.insertAdjacentHTML('beforebegin', '<span class="xtag">' + tg + '</span>');
+        lab = 'Extra ' + n.xc + ' · ' + nm; sub = tg ? 'sulla mappa A3: ' + tg + ' · se avanza tempo' : 'stesso edificio · se avanza tempo'; ic = tg || '➕';
+      }
+      var d = el('div', 'mlab', '<span class="mli' + (/^[A-Z]\d/.test(ic) ? ' mcode' : '') + '">' + ic + '</span><span class="mtx"><b></b><small></small></span>');
+      $('b', d).textContent = lab; $('small', d).textContent = sub;
+      c.insertBefore(d, c.firstChild);
+      c.classList.add('mini', 'm-' + k); c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('aria-label', lab);
+    });
+  });
+  // mete facoltative (F1, F4, F5–F7): solo la fascia arancione
+  $$('section.tappa .fac').forEach(function (f) {
+    var cur = null;
+    [].slice.call(f.children).forEach(function (ch) {
+      if (ch.classList.contains('plc')) { cur = el('div', 'facx', ''); f.insertBefore(cur, ch); }
+      if (cur) cur.appendChild(ch);
+    });
+    $$('.facx', f).forEach(function (x) { var h = $('h4', x); x.classList.add('mini'); x.setAttribute('role', 'button'); x.setAttribute('tabindex', '0'); if (h) x.setAttribute('aria-label', h.textContent); });
   });
   document.addEventListener('click', function (e) {
     var c = e.target.closest('.mini'); if (!c || !c.closest('section.tappa')) return;
