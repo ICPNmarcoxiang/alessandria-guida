@@ -119,10 +119,16 @@
     var tMap = toolPage('mappa', '🗺️', 'Strumenti', 'Mappa completa');
     var LEG = [['lg-t', '1', 'tappe'], ['', 'F', 'facoltative', '#e67e22'], ['', 'R', 'ristoranti', '#2e7d32'], ['', 'J', 'succhi', '#00897b'], ['', 'S', 'souvenir', '#8e44ad'],
       ['', 'C', 'cambio', '#b7950b'], ['', 'B', 'banca', '#6d4c41'], ['', 'A', 'bancomat', '#1f618d'], ['', '★', 'curiosità', '#d81b60'], ['', 'X', 'se avanza tempo', '#3949ab']];
-    tMap.insertAdjacentHTML('beforeend', '<p class="wm-i">La mappa del poster A3 con tutto: tappe, ristoranti, succhi, souvenir, cambio, curiosità e luoghi extra. <b>Toccate un\'etichetta</b> per aprire la sua pagina; <b>con due dita</b> ingrandite e rimpicciolite (anche doppio tocco), con un dito vi spostate. Il <b>pallino blu</b> è la vostra posizione (GPS, funziona anche senza internet e resta sul telefono); quello <b>sbiadito</b> è dove dovreste essere secondo il programma. Le linee sono i <b>tragitti</b> tra le tappe, presi da Google Maps: <span class="nw">🚕 viola</span> in Uber, <span class="nw">🚶 verde</span> a piedi.</p>' +
-      '<div class="fm"><div class="fm-z"><button class="geob" type="button">🎯 Dove siamo</button><button data-z="-1" aria-label="Rimpicciolisci">－</button><button data-z="0" aria-label="Mappa intera">⤢</button><button data-z="1" aria-label="Ingrandisci">＋</button><button type="button" class="fm-lgb" aria-label="Legenda e istruzioni">ℹ️</button></div>' +
+    tMap.insertAdjacentHTML('beforeend', '<p class="wm-i">La mappa con tutto: tappe, ristoranti, succhi, souvenir, cambio, curiosità e luoghi extra (gli stessi codici del poster A3). <b>Toccate un segno</b> per aprire la sua pagina; zoomando i segni restano della stessa grandezza e compaiono le scritte nascoste; <b>con due dita</b> ingrandite e rimpicciolite (anche doppio tocco), con un dito vi spostate. Il <b>pallino blu</b> è la vostra posizione (GPS, funziona anche senza internet e resta sul telefono); quello <b>sbiadito</b> è dove dovreste essere secondo il programma. Le linee sono i <b>tragitti</b> tra le tappe, presi da Google Maps: <span class="nw">🚕 viola</span> in Uber, <span class="nw">🚶 verde</span> a piedi.</p>' +
+      '<div class="fm"><div class="fm-z"><button class="geob" type="button">🎯 Dove siamo</button><button type="button" class="fm-rtt on" aria-pressed="true" aria-label="Mostra o nascondi i tragitti">🛣️ Tragitti</button><button type="button" class="fm-lgb" aria-label="Legenda e istruzioni">ℹ️</button></div>' +
       '<div class="geo-msg" hidden></div><div class="fm-box"><div class="fm-in" data-bb="' + FMJ.bb.join(',') + '" style="aspect-ratio:' + FMJ.w + '/' + FMJ.h + '"><img src="' + fmImg.getAttribute('src') + '" alt="Mappa completa di Alessandria con tutte le tappe" loading="lazy">' +
-      FMJ.pins.filter(function (q) { return document.getElementById(q.h); }).map(function (q) { return '<a class="fmp" href="#' + q.h + '" style="left:' + q.x + '%;top:' + q.y + '%;width:' + q.w + '%;height:' + q.hh + '%" aria-label="' + q.c + '"></a>'; }).join('') +
+      (function () {
+        var b = FMJ.bb, X = function (lo) { return ((lo - b[0]) / (b[1] - b[0]) * 100).toFixed(3) + '%'; }, Y = function (la) { return ((b[3] - la) / (b[3] - b[2]) * 100).toFixed(3) + '%'; };
+        var ok = function (h) { return h && document.getElementById(h); };
+        return FMJ.warn.map(function (w) { return '<span class="mkr wn" style="left:' + X(w[1]) + ';top:' + Y(w[0]) + '" title="Attenzione: leggete Fai attenzione">⚠️</span>'; }).join('') +
+          FMJ.pts.map(function (q) { var t = ok(q.h) ? 'a' : 'span'; return '<' + t + ' class="fmp mkr pt"' + (t === 'a' ? ' href="#' + q.h + '"' : '') + ' aria-label="' + q.c + '" style="left:' + X(q.lon) + ';top:' + Y(q.lat) + ';--c:' + q.col + '"><i></i><span class="ml">' + q.c + '</span></' + t + '>'; }).join('') +
+          FMJ.stops.map(function (q) { return '<a class="fmp mkr st" href="#' + q.h + '" aria-label="' + q.n + '" style="left:' + X(q.lon) + ';top:' + Y(q.lat) + '"><b>' + q.n + '</b><span class="ml">' + q.name + '</span></a>'; }).join('');
+      })() +
       '</div></div><div class="fm-info" hidden></div><div class="theo-msg" hidden></div><div class="dest-msg" hidden></div><div class="fm-leg"><span><i class="lg-car"></i>Uber</span><span><i class="lg-walk"></i>a piedi</span><span><i class="lg-theo"></i>dove dovreste essere</span>' + LEG.map(function (l) { return '<span><i class="' + l[0] + '"' + (l[3] ? ' style="background:' + l[3] + '"' : '') + '>' + l[1] + '</i>' + l[2] + '</span>'; }).join('') + '<span>⚠️ fregature</span></div></div>');
   }
 
@@ -710,7 +716,46 @@
       cur = nw; inn.style.width = nw + 'px'; inn.style.margin = nw < w - 1 ? '0 auto' : '0';
       box.scrollLeft = ax * nw + inn.offsetLeft - px; box.scrollTop = ay * nw / R - py;
       fm.setAttribute('data-z', nw <= fitW() + 1 ? 0 : 1);
+      later(); laterD();
     }
+    // mattonelle nitide: solo quando l'immagine base verrebbe ingrandita, solo quelle visibili
+    var TI = FMJ.tiles, tl = el('div', 'fm-tl', ''), have = {};
+    $('img', inn).insertAdjacentElement('afterend', tl);
+    function tiles() {
+      var W = inn.offsetWidth, H = W * TI.H / TI.W, dpr = window.devicePixelRatio || 1, want = {};
+      if (TI && W * dpr > FMJ.w * 1.1) {
+        var s = W / TI.W, x0 = box.scrollLeft - inn.offsetLeft, y0 = box.scrollTop, x1 = x0 + box.clientWidth, y1 = y0 + box.clientHeight;
+        var c0 = Math.max(0, Math.floor(x0 / (TI.T * s)) - 1), c1 = Math.min(TI.cols - 1, Math.floor(x1 / (TI.T * s)) + 1);
+        var r0 = Math.max(0, Math.floor(y0 / (TI.T * s)) - 1), r1 = Math.min(TI.rows - 1, Math.floor(y1 / (TI.T * s)) + 1);
+        for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) want[r + '_' + c] = [r, c];
+      }
+      Object.keys(have).forEach(function (k) { if (!want[k]) { have[k].remove(); delete have[k]; } });
+      Object.keys(want).forEach(function (k) {
+        if (have[k]) return; var r = want[k][0], c = want[k][1], im = document.createElement('img');
+        im.alt = ''; im.decoding = 'async'; im.src = 'fm/' + k + '.webp';
+        im.style.left = (c * TI.T / TI.W * 100) + '%'; im.style.top = (r * TI.T / TI.H * 100) + '%';
+        im.style.width = (Math.min(TI.T, TI.W - c * TI.T) / TI.W * 100) + '%'; im.style.height = (Math.min(TI.T, TI.H - r * TI.T) / TI.H * 100) + '%';
+        tl.appendChild(im); have[k] = im;
+      });
+    }
+    // scritte dei segni: posto a destra, sinistra, sopra o sotto; se non c'è spazio si nascondono (prima le tappe)
+    var MK = null;
+    function declutter() {
+      var W = inn.offsetWidth, H = inn.offsetHeight; if (!W) return;
+      if (!MK) MK = $$('.mkr.st, .mkr.pt', inn).map(function (m) { var l = $('.ml', m); return { m: m, l: l, st: m.classList.contains('st'), fx: parseFloat(m.style.left) / 100, fy: parseFloat(m.style.top) / 100, w: l.offsetWidth, h: l.offsetHeight }; });
+      if (MK.length && !MK[0].w) MK.forEach(function (k) { k.w = k.l.offsetWidth; k.h = k.l.offsetHeight; });
+      var placed = MK.map(function (k) { var r = k.st ? 15 : 6, x = k.fx * W, y = k.fy * H; return [x - r, y - r, x + r, y + r]; });
+      function free(a) { for (var i = 0; i < placed.length; i++) { var p = placed[i]; if (a[0] < p[2] && a[2] > p[0] && a[1] < p[3] && a[3] > p[1]) return false; } return true; }
+      MK.slice().sort(function (a, b) { return b.st - a.st; }).forEach(function (k) {
+        var x = k.fx * W, y = k.fy * H, g = k.st ? 18 : 8, w = k.w + 2, h = k.h + 2, pos = null;
+        var C = { r: [x + g, y - h / 2], l: [x - g - w, y - h / 2], t: [x - w / 2, y - g - h], b: [x - w / 2, y + g] };
+        ['r', 'l', 't', 'b'].some(function (d) { var a = [C[d][0], C[d][1], C[d][0] + w, C[d][1] + h]; if (free(a)) { placed.push(a); pos = d; return true; } return false; });
+        k.m.setAttribute('data-p', pos || 'x');
+      });
+    }
+    var rq = 0; function later() { if (rq) return; rq = requestAnimationFrame(function () { rq = 0; tiles(); }); }
+    var dq = 0; function laterD() { clearTimeout(dq); dq = setTimeout(declutter, 90); }
+    box.addEventListener('scroll', later, { passive: true });
     function at(px, py) { var W = inn.offsetWidth; return [(box.scrollLeft + px - inn.offsetLeft) / W, (box.scrollTop + py) / (W / R)]; }
     function zoomBy(f, px, py) { if (px == null) { px = box.clientWidth / 2; py = box.clientHeight / 2; } var q = at(px, py); setW(inn.offsetWidth * f, q[0], q[1], px, py); }
     function rel(t) { var r = box.getBoundingClientRect(), z = parseFloat(wrap.style.zoom) || 1; return [(t.clientX - r.left) / z, (t.clientY - r.top) / z]; }
@@ -775,7 +820,7 @@
         if (current && current.contains(b) && !here) here = { b: b, d: d, fx: fx, fy: fy };
       });
       msg(here ? '🔵 Siete qui · precisione ±' + acc + ' m · aggiornato alle ' + hhmm(pos.timestamp) : '📡 Posizione trovata (±' + acc + ' m), ma siete fuori da questa mappa: ancora in nave o lontani dalla zona?');
-      btns(here ? '🎯 Vi seguo · stop' : '🎯 Fuori mappa · stop', true);
+      btns(here ? '🎯 Vi seguo ✕' : '📡 Fuori mappa ✕', true);
       if (MAPX.updDest) MAPX.updDest(la, lo);
       if (wantCenter && MAPX.focus && Date.now() - MAPX.focus < 20000) wantCenter = null;
       if (wantCenter && here) { if (here.b.classList.contains('fm-in') && FMAP.center) FMAP.center(here.fx, here.fy); else here.d.scrollIntoView({ block: 'center', behavior: 'smooth' }); wantCenter = null; }
@@ -823,20 +868,24 @@
     var svg = '<svg class="fm-rt" viewBox="0 0 1000 ' + VH.toFixed(1) + '" preserveAspectRatio="none" aria-hidden="true">' +
       RJ.legs.map(function (l) { var d = 'M' + l.pts.map(xy).join('L'); return '<path class="rt-o ' + l.m + '" data-leg="' + l.id + '" d="' + d + '"/><path class="rt ' + l.m + '" data-leg="' + l.id + '" d="' + d + '"/>'; }).join('') +
       '<line class="dline" x1="0" y1="0" x2="0" y2="0"/></svg>';
-    $('img', inn).insertAdjacentHTML('afterend', svg);
+    ($('.fm-tl', inn) || $('img', inn)).insertAdjacentHTML('afterend', svg);
     var info = $('.fm-info', fm);
     var NAMES = { '0': 'Porto', '1': 'Catacombe', '2': 'Biblioteca', '3': 'Caffè', '4': 'Kebda', '5': 'Dolci', '6': 'Moschea', '7': 'Pranzo', '8': 'Qaitbay', '9': 'Tramonto', '10': 'Mercati' };
     function legTxt(l) { return (l.m === 'car' ? '🚕 Uber' : '🚶 A piedi') + ' · ' + l.min + ' · ' + l.km; }
     MAPX.legTxt = legTxt;
     MAPX.showLeg = function (id) {
       var l = LEGS[id]; if (!l) return;
-      fm.classList.add('one'); $$('.fm-rt [data-leg]', fm).forEach(function (p) { p.classList.toggle('sel', p.getAttribute('data-leg') === id); });
+      setRt(true); fm.classList.add('one'); $$('.fm-rt [data-leg]', fm).forEach(function (p) { p.classList.toggle('sel', p.getAttribute('data-leg') === id); });
       var xs = l.pts.map(function (p) { return fx(p[1]); }), ys = l.pts.map(function (p) { return fy(p[0]); });
       info.innerHTML = '<b>' + l.a + ' ' + NAMES[l.a] + ' → ' + l.b + ' ' + NAMES[l.b] + '</b> · ' + legTxt(l) + ' <small>(Google Maps, via ' + l.via + ')</small> <button type="button" class="fm-all">Tutti i tragitti</button>';
       info.hidden = false; MAPX.focus = Date.now();
       var fit = function () { FMAP.fit(Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)); };
       fit(); setTimeout(fit, 750);
     };
+    var rtt = $('.fm-rtt', fm);
+    function setRt(on) { fm.classList.toggle('nort', !on); rtt.classList.toggle('on', on); rtt.setAttribute('aria-pressed', on ? 'true' : 'false'); store.set('rt', on ? 1 : 0); }
+    MAPX.setRt = setRt; if (store.get('rt') === 0) setRt(false);
+    rtt.addEventListener('click', function () { setRt(fm.classList.contains('nort')); });
     fm.addEventListener('click', function (e) {
       if (!e.target.closest('.fm-all')) return;
       fm.classList.remove('one'); $$('.fm-rt .sel', fm).forEach(function (p) { p.classList.remove('sel'); }); info.hidden = true;
@@ -875,7 +924,7 @@
         var a = m(TL[i][0]), b = m(TL[i][1]), k = TL[i][2]; if (x < a || x >= b) continue;
         if (LEGS[k]) { var l = LEGS[k]; return { p: along(l.pts, (x - a) / (b - a)), txt: 'in viaggio ' + l.a + ' ' + NAMES[l.a] + ' → ' + l.b + ' ' + NAMES[l.b] + ' (' + (l.m === 'car' ? '🚕' : '🚶') + ')' }; }
         var lab = k === '0' ? (x < m('08:30') ? 'ancora a bordo, al porto' : x >= m('19:00') ? 'a bordo, al porto' : (x < 600 ? 'allo sbarco, al porto' : 'al varco del porto, verso la nave')) : 'tappa ' + k + ' · ' + NAMES[k];
-        return { p: ST[k], txt: lab };
+        return { p: ST[k], txt: lab, at: true };
       }
       return { p: ST['0'], txt: 'al porto' };
     }
@@ -888,7 +937,7 @@
         var d = $(':scope > .gt', b);
         if (!(X >= 0 && X <= 1 && Y >= 0 && Y <= 1)) { if (d) d.remove(); return; }
         if (!d) { d = el('i', 'gt', ''); d.title = 'Dove dovreste essere secondo il programma'; b.appendChild(d); }
-        d.style.left = X * 100 + '%'; d.style.top = Y * 100 + '%';
+        d.style.left = X * 100 + '%'; d.style.top = Y * 100 + '%'; d.classList.toggle('at', !!r.at);
       });
       tmsg.innerHTML = '<i class="lg-theo"></i> Programma' + (today ? '' : ' del 24/12') + ', ore ' + n.time + ': <b>' + r.txt + '</b>';
       tmsg.hidden = false;
