@@ -259,12 +259,18 @@
     prog.style.width = (h > 0 ? Math.min(100, scrollY / h * 100) : 0) + '%';
     // scorrendo giù le barre sopra e sotto si riducono, scorrendo su tornano intere
     var y = Math.max(0, scrollY), d = y - lastY, B = document.body;
+    B.classList.toggle('at-end', h > 300 && y > h - 120);
     if (y < 40) { B.classList.remove('sc-dn'); lastY = y; return; }
     if (y > h - 2) { if (d > 0) B.classList.add('sc-dn'); lastY = y; return; }
     if (Math.abs(d) < 12) return;
     B.classList.toggle('sc-dn', d > 0); lastY = y;
   }
   var lastY = 0;
+  // tasto per tornare in cima, compare in fondo alla pagina
+  var topBtn = el('button', 'wtop', '<b>↑</b> Torna in cima');
+  topBtn.type = 'button'; topBtn.setAttribute('aria-label', 'Torna in cima alla pagina');
+  topBtn.onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  document.body.appendChild(topBtn);
   window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
 
   function cairoNow() {
