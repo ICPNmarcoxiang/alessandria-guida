@@ -257,11 +257,11 @@
     ticking = false;
     var h = document.documentElement.scrollHeight - innerHeight;
     prog.style.width = (h > 0 ? Math.min(100, scrollY / h * 100) : 0) + '%';
-    // scorrendo giù si riduce la barra sotto, scorrendo su si riduce la parte sopra
+    // scorrendo giù le barre sopra e sotto si riducono, scorrendo su tornano intere
     var y = Math.max(0, scrollY), d = y - lastY, B = document.body;
     if (y < 40 || y > h - 40) { B.classList.remove('sc-dn', 'sc-up'); lastY = y; return; }
     if (Math.abs(d) < 12) return;
-    B.classList.toggle('sc-dn', d > 0); B.classList.toggle('sc-up', d < 0); lastY = y;
+    B.classList.toggle('sc-dn', d > 0); lastY = y;
   }
   var lastY = 0;
   window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
