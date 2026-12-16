@@ -1165,9 +1165,9 @@
       (mas ? '<img class="wvig-m" src="' + mas.getAttribute('src') + '" alt="">' : '') +
       '<div class="wvig-k">12月24日 · 回到船上啦 🛳️</div>' +
       '<div class="wvig-h">今天辛苦啦！🌙</div>' +
-      '<p class="np">从地下墓穴一路逛到夕阳下的城堡，你今天肯定表现得超级棒！👏</p>' +
-      '<p class="np">今天走了不少路，回船舱好好休息一下吧 😌</p>' +
-      '<p class="np">在这里，我先偷偷提前祝你：<b>圣诞快乐！</b>🎄✨</p>' +
+      '<p class="np">从地下墓穴一路逛到<span class="nw">夕阳下的城堡，</span><span class="nw">你今天肯定表现得超级棒！👏</span></p>' +
+      '<p class="np">今天走了不少路，回船舱<span class="nw">好好休息一下吧 😌</span></p>' +
+      '<p class="np">在这里，我先偷偷提前祝你：<span class="nw"><b>圣诞快乐！</b>🎄✨</span></p>' +
       '<div class="wvig-f">Marco 和 Mishmish（喵～）🐾</div>' +
       '<div class="wvig-b one"><button type="button" class="wvig-x">收到！晚安 🌙</button></div><button type="button" class="wvig-no">不再显示 · non mostrare più</button></div>');
     document.body.appendChild(v);
@@ -1187,10 +1187,10 @@
       '<div class="wvig-sn" aria-hidden="true">✦ ✧ ❄ ✦ ✧ ❄ ✦</div>' +
       (mas ? '<img class="wvig-m" src="' + mas.getAttribute('src') + '" alt="">' : '') +
       '<div class="wvig-k">24 dicembre · in arrivo ad Alessandria</div>' +
-      '<div class="wvig-h">🎄 Buona Vigilia di Natale!</div>' +
+      '<div class="wvig-h">🎄 <span class="nw">Buona Vigilia</span> <span class="nw">di Natale!</span></div>' +
       '<p class="wvig-ar" dir="rtl">عيد ميلاد مجيد · أهلاً بكم في الإسكندرية</p>' +
       '<p class="wvig-tr"><i>ʿīd milād magīd · ahlan bīkum fil-Iskandariyya</i><br>Buon Natale · Benvenuti ad Alessandria</p>' +
-      '<p>Oggi la Vigilia la passiamo sulla costa dove Alessandro Magno disegnò una città con la farina: catacombe, la nuova Biblioteca, caffè alla turca, il tramonto dal forte di Qaitbay. Buona visita, e godetevi ogni tappa!</p>' +
+      '<p>Oggi la Vigilia la passiamo sulla costa dove Alessandro Magno disegnò una città con la farina: catacombe, la nuova Biblioteca, caffè alla turca, il tramonto dal forte di Qaitbay. Buona visita, e godetevi <span class="nw">ogni tappa!</span></p>' +
       '<p class="wvig-r">🛳️ Ricordate: <b>a bordo entro le 19:00</b>.</p>' +
       '<div class="wvig-f">Marco e Mishmish 🐾</div>' +
       '<div class="wvig-b"><button type="button" class="wvig-go">🚢 Si parte: tappa 0</button><button type="button" class="wvig-x">Chiudi</button></div><button type="button" class="wvig-no">Non mostrare più</button></div>');
