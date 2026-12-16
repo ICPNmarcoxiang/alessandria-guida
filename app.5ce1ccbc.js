@@ -442,6 +442,12 @@
   window.addEventListener('hashchange', updSem);
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    // arriva una versione nuova: la pagina si ricarica una volta da sola
+    var hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadSW || sessionStorage.getItem('swr')) return;
+      sessionStorage.setItem('swr', '1'); location.reload();
+    });
     navigator.serviceWorker.register('sw.js').then(function () {
       if (!store.get('offline')) navigator.serviceWorker.ready.then(function () { store.set('offline', 1); toast('✅ Guida salvata sul telefono: da ora funziona anche senza rete.', 4500); });
     }).catch(function () {});
