@@ -119,11 +119,11 @@
     var tMap = toolPage('mappa', '🗺️', 'Strumenti', 'Mappa completa');
     var LEG = [['lg-t', '1', 'tappe'], ['', 'F', 'facoltative', '#e67e22'], ['', 'R', 'ristoranti', '#2e7d32'], ['', 'J', 'succhi', '#00897b'], ['', 'S', 'souvenir', '#8e44ad'],
       ['', 'C', 'cambio', '#b7950b'], ['', 'B', 'banca', '#6d4c41'], ['', 'A', 'bancomat', '#1f618d'], ['', '★', 'curiosità', '#d81b60'], ['', 'X', 'se avanza tempo', '#3949ab']];
-    tMap.insertAdjacentHTML('beforeend', '<p class="wm-i">La mappa del poster A3 con tutto: tappe, ristoranti, succhi, souvenir, cambio, curiosità e luoghi extra. <b>Toccate un\'etichetta</b> per aprire la sua pagina; con ＋ e － ingrandite, col dito vi spostate. <b>🎯 Dove siamo</b> mostra il pallino blu della vostra posizione (funziona anche senza internet e resta sul telefono).</p>' +
-      '<div class="fm"><div class="fm-z"><button class="geob" type="button">🎯 Dove siamo</button><button data-z="-1" aria-label="Rimpicciolisci">－</button><button data-z="0">⤢ Intera</button><button data-z="1" aria-label="Ingrandisci">＋</button></div>' +
+    tMap.insertAdjacentHTML('beforeend', '<p class="wm-i">La mappa del poster A3 con tutto: tappe, ristoranti, succhi, souvenir, cambio, curiosità e luoghi extra. <b>Toccate un\'etichetta</b> per aprire la sua pagina; <b>con due dita</b> ingrandite e rimpicciolite (anche doppio tocco), con un dito vi spostate. Il <b>pallino blu</b> è la vostra posizione (GPS, funziona anche senza internet e resta sul telefono); quello <b>sbiadito</b> è dove dovreste essere secondo il programma. Le linee sono i <b>tragitti</b> tra le tappe, presi da Google Maps: <span class="nw">🚕 viola</span> in Uber, <span class="nw">🚶 verde</span> a piedi.</p>' +
+      '<div class="fm"><div class="fm-z"><button class="geob" type="button">🎯 Dove siamo</button><button data-z="-1" aria-label="Rimpicciolisci">－</button><button data-z="0" aria-label="Mappa intera">⤢</button><button data-z="1" aria-label="Ingrandisci">＋</button><button type="button" class="fm-lgb" aria-label="Legenda e istruzioni">ℹ️</button></div>' +
       '<div class="geo-msg" hidden></div><div class="fm-box"><div class="fm-in" data-bb="' + FMJ.bb.join(',') + '" style="aspect-ratio:' + FMJ.w + '/' + FMJ.h + '"><img src="' + fmImg.getAttribute('src') + '" alt="Mappa completa di Alessandria con tutte le tappe" loading="lazy">' +
       FMJ.pins.filter(function (q) { return document.getElementById(q.h); }).map(function (q) { return '<a class="fmp" href="#' + q.h + '" style="left:' + q.x + '%;top:' + q.y + '%;width:' + q.w + '%;height:' + q.hh + '%" aria-label="' + q.c + '"></a>'; }).join('') +
-      '</div></div><div class="fm-leg">' + LEG.map(function (l) { return '<span><i class="' + l[0] + '"' + (l[3] ? ' style="background:' + l[3] + '"' : '') + '>' + l[1] + '</i>' + l[2] + '</span>'; }).join('') + '<span>⚠️ fregature</span></div></div>');
+      '</div></div><div class="fm-info" hidden></div><div class="theo-msg" hidden></div><div class="dest-msg" hidden></div><div class="fm-leg"><span><i class="lg-car"></i>Uber</span><span><i class="lg-walk"></i>a piedi</span><span><i class="lg-theo"></i>dove dovreste essere</span>' + LEG.map(function (l) { return '<span><i class="' + l[0] + '"' + (l[3] ? ' style="background:' + l[3] + '"' : '') + '>' + l[1] + '</i>' + l[2] + '</span>'; }).join('') + '<span>⚠️ fregature</span></div></div>');
   }
 
   var TOOLS = [
@@ -225,7 +225,7 @@
   var bar = el('div', 'wbar',
     '<button class="wb-sem" aria-label="Semaforo del tempo"><i></i></button>' +
     '<div class="wb-mid"><b class="wb-title">Alessandria · tappa per tappa</b><span class="wb-clock"></span></div>' +
-    '<button class="wb-now" aria-label="Dove dovremmo essere adesso">📍 Adesso</button>' +
+    '<button class="wb-now" aria-label="GPS: apre la mappa completa e mostra dove siete">📍 GPS</button>' +
     '<button class="wb-tools" aria-label="Strumenti">🧰</button>');
   document.body.appendChild(bar);
   var prog = el('div', 'wprog'); bar.appendChild(prog);
@@ -392,12 +392,8 @@
   function toast(html, ms) { toastEl.innerHTML = html; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, ms || 5000); }
   function go(id) { if (location.hash === '#' + id) route(); else location.hash = '#' + id; }
   $('.wb-now', bar).onclick = function () {
-    closeAll();
-    var n = cairoNow(), st = stopAt(n.time), today = n.date === DAY;
-    if (st === null) { toast(today ? 'Sono le ' + n.time + ' al Cairo: si scende dalla nave alle 08:30. Ripassate lo zaino!' : 'Il 24 dicembre, alle ' + n.time + ' (ora del Cairo), sareste ancora a bordo: si scende alle 08:30.'); go('t0'); return; }
-    if (st === 'dopo') { toast(today ? 'Sono le ' + n.time + ': dovreste essere a bordo. La nave riparte alle 22:00.' : 'Il 24 dicembre, alle ' + n.time + ' (ora del Cairo), sareste già a bordo.'); go('fine'); return; }
-    toast((today ? 'Adesso (' + n.time + ' al Cairo)' : 'Il 24 dicembre alle ' + n.time + ' (ora del Cairo)') + ' dovreste essere qui: <b>' + st[3] + '</b> (' + st[1] + '–' + st[2] + ').');
-    go(st[0]);
+    closeAll(); go($('#mappa') ? 'mappa' : 'indice');
+    setTimeout(function () { if (GEO.start) GEO.start(); }, 160);
   };
 
 
@@ -669,26 +665,96 @@
     run();
   })();
 
-  var FMAP = {};
-  /* ================= Mappa completa: zoom ================= */
+  var FMAP = {}, MAPX = {};
+  /* ================= Mappa completa a schermo intero (la pagina non scorre) ================= */
   (function () {
     var fm = $('#mappa .fm'); if (!fm) return;
-    var box = $('.fm-box', fm), inn = $('.fm-in', fm), Z = [1, 1.6, 2.5, 4], zi = innerWidth < 600 ? 2 : 1, ready = false;
-    function setZ(nz, cx, cy) {
-      var w = box.clientWidth, h = box.clientHeight;
-      if (cx == null) { cx = (box.scrollLeft + w / 2) / inn.offsetWidth; cy = (box.scrollTop + h / 2) / inn.offsetHeight; }
-      zi = Math.max(0, Math.min(Z.length - 1, nz));
-      if (zi === 0) { inn.style.width = Math.min(w, h * FMJ.w / FMJ.h) + 'px'; inn.style.margin = '0 auto'; } else { inn.style.width = (Z[zi] * 100) + '%'; inn.style.margin = '0'; }
-      box.scrollLeft = cx * inn.offsetWidth - w / 2; box.scrollTop = cy * inn.offsetHeight - h / 2;
-      fm.setAttribute('data-z', zi);
+    var tm = $('#mappa'), intro = $('#mappa > .wm-i'), leg = $('.fm-leg', fm);
+    var ov = el('div', 'fm-ov', ''); ['.dest-msg', '.fm-info', '.geo-msg', '.theo-msg'].forEach(function (q) { var x = $(q, fm); if (x) ov.appendChild(x); });
+    fm.appendChild(ov);
+    var pan = el('div', 'fm-lgp', '<button type="button" class="fm-lgx" aria-label="Chiudi">✕</button><b class="fm-lgt">ℹ️ Come si usa la mappa</b>');
+    if (intro) pan.appendChild(intro); if (leg) pan.appendChild(leg);
+    pan.hidden = true; fm.appendChild(pan);
+    fm.addEventListener('click', function (e) {
+      if (e.target.closest('.fm-lgb')) { pan.hidden = !pan.hidden; return; }
+      if (e.target.closest('.fm-lgx')) pan.hidden = true;
+    });
+    function lay() {
+      var on = current === tm; document.documentElement.classList.toggle('mapmode', on);
+      if (!on) return;
+      document.body.classList.remove('sc-dn');
+      var top = 0; $$('.wbar, .wdots').forEach(function (b) { var r = b.getBoundingClientRect(); if (getComputedStyle(b).display !== 'none') top = Math.max(top, r.bottom); });
+      var bn = $('.wbnav'), bot = bn && getComputedStyle(bn).display !== 'none' ? innerHeight - bn.getBoundingClientRect().top : 0;
+      var z = parseFloat(wrap.style.zoom) || 1;   // la guida è in .wrap con zoom proporzionale allo schermo
+      document.documentElement.style.setProperty('--mt', (top / z).toFixed(1) + 'px'); document.documentElement.style.setProperty('--mb', Math.max(0, bot / z).toFixed(1) + 'px');
+      if (FMAP.refit) FMAP.refit();
     }
-    fm.addEventListener('click', function (e) { var b = e.target.closest('.fm-z button'); if (!b) return; var d = +b.getAttribute('data-z'); setZ(d === 0 ? 0 : zi + d, d === 0 ? .5 : null, d === 0 ? .5 : null); });
-    function init() { if (location.hash === '#mappa' && !ready && box.clientWidth) { ready = true; setZ(zi, .55, .42); } }
-    FMAP.center = function (fx, fy) { init(); setZ(Math.max(zi, 2), fx, fy); };
+    // le barre si animano per ~0,2 s: rimisuro a ogni fotogramma per un attimo
+    var lt = 0; function layN() { lt = Date.now(); (function f() { lay(); if (Date.now() - lt < 700 && current === tm) requestAnimationFrame(f); })(); }
+    FMAP.lay = layN;
+    window.addEventListener('hashchange', function () { setTimeout(layN, 0); });
+    window.addEventListener('resize', function () { setTimeout(layN, 50); });
+    setTimeout(layN, 0); setTimeout(layN, 400);
+  })();
+
+  /* ================= Mappa completa: zoom con due dita ================= */
+  (function () {
+    var fm = $('#mappa .fm'); if (!fm) return;
+    var box = $('.fm-box', fm), inn = $('.fm-in', fm), R = FMJ.w / FMJ.h, cur = 0, ready = false, pinchT = 0;
+    function fitW() { return Math.min(box.clientWidth, box.clientHeight * R); }
+    function maxW() { return Math.max(box.clientWidth * 7, FMJ.w * 2); }
+    // nuova larghezza nw, tenendo il punto della mappa (ax, ay: frazioni) sotto il punto (px, py) del riquadro
+    function setW(nw, ax, ay, px, py) {
+      var w = box.clientWidth, h = box.clientHeight;
+      nw = Math.max(fitW(), Math.min(maxW(), nw));
+      cur = nw; inn.style.width = nw + 'px'; inn.style.margin = nw < w - 1 ? '0 auto' : '0';
+      box.scrollLeft = ax * nw + inn.offsetLeft - px; box.scrollTop = ay * nw / R - py;
+      fm.setAttribute('data-z', nw <= fitW() + 1 ? 0 : 1);
+    }
+    function at(px, py) { var W = inn.offsetWidth; return [(box.scrollLeft + px - inn.offsetLeft) / W, (box.scrollTop + py) / (W / R)]; }
+    function zoomBy(f, px, py) { if (px == null) { px = box.clientWidth / 2; py = box.clientHeight / 2; } var q = at(px, py); setW(inn.offsetWidth * f, q[0], q[1], px, py); }
+    function rel(t) { var r = box.getBoundingClientRect(), z = parseFloat(wrap.style.zoom) || 1; return [(t.clientX - r.left) / z, (t.clientY - r.top) / z]; }
+    fm.addEventListener('click', function (e) {
+      var b = e.target.closest('.fm-z button'); if (!b || !b.hasAttribute('data-z')) return; var d = +b.getAttribute('data-z');
+      if (d === 0) setW(fitW(), .5, .5, box.clientWidth / 2, box.clientHeight / 2); else zoomBy(d > 0 ? 1.6 : 1 / 1.6);
+    });
+    // pizzico: due dita ingrandiscono/rimpiccioliscono e spostano, il punto tra le dita resta fermo
+    var P = null, raf = 0, lastTap = 0;
+    function two(e) { var a = rel(e.touches[0]), b = rel(e.touches[1]); return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; }
+    box.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) { var t = two(e), q = at(t.x, t.y); P = { d0: t.d, w0: inn.offsetWidth, ax: q[0], ay: q[1] }; e.preventDefault(); }
+      else if (e.touches.length === 1 && !e.target.closest('a')) {
+        // doppio tocco su un punto vuoto: ingrandisce lì
+        var now = Date.now(), p = rel(e.touches[0]);
+        if (now - lastTap < 320) { e.preventDefault(); lastTap = 0; zoomBy(2, p[0], p[1]); } else lastTap = now;
+      }
+    }, { passive: false });
+    box.addEventListener('touchmove', function (e) {
+      if (!P || e.touches.length < 2) return; e.preventDefault(); pinchT = Date.now();
+      var t = two(e); cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function () { setW(P.w0 * t.d / P.d0, P.ax, P.ay, t.x, t.y); });
+    }, { passive: false });
+    box.addEventListener('touchend', function (e) { if (P && e.touches.length < 2) { P = null; pinchT = Date.now(); } });
+    // dopo un pizzico, un dito che si stacca sopra un'etichetta non la apre per sbaglio
+    box.addEventListener('click', function (e) { if (Date.now() - pinchT < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
+    // computer: rotellina (con o senza Ctrl) sul riquadro = zoom, doppio clic = ingrandisce
+    box.addEventListener('wheel', function (e) { if (!e.ctrlKey && !e.metaKey && !e.altKey) return; e.preventDefault(); var p = rel(e); zoomBy(Math.exp(-e.deltaY / 300), p[0], p[1]); }, { passive: false });
+    box.addEventListener('dblclick', function (e) { if (e.target.closest('a')) return; var p = rel(e); zoomBy(2, p[0], p[1]); });
+    function init() { if (location.hash === '#mappa' && !ready && box.clientWidth) { ready = true; setW(innerWidth < 600 ? box.clientWidth * 2.5 : box.clientWidth * 1.6, .55, .42, box.clientWidth / 2, box.clientHeight / 2); } }
+    FMAP.fit = function (x0, y0, x1, y1) {
+      init(); var w = box.clientWidth, h = box.clientHeight, dx = Math.max(x1 - x0, .004), dy = Math.max(y1 - y0, .004);
+      // spazio libero: sotto i pulsanti e sopra i messaggi che stanno sulla mappa
+      var ov = $('.fm-ov', fm), zb = $('.fm-z', fm), ti = zb ? zb.offsetTop + zb.offsetHeight + 6 : 0, bi = ov && ov.offsetHeight ? ov.offsetHeight + 14 : 0, ah = Math.max(120, h - ti - bi);
+      var nw = Math.min(w * .74 / dx, ah * .72 * R / dy); setW(nw, (x0 + x1) / 2, (y0 + y1) / 2, w / 2, ti + ah / 2);
+    };
+    FMAP.center = function (fx, fy) { init(); setW(Math.max(inn.offsetWidth, box.clientWidth * 2.5), fx, fy, box.clientWidth / 2, box.clientHeight / 2); };
+    FMAP.refit = function () { if (ready && cur) { var q = at(box.clientWidth / 2, box.clientHeight / 2); setW(cur, q[0], q[1], box.clientWidth / 2, box.clientHeight / 2); } else init(); };
+    window.addEventListener('resize', function () { if (ready && cur) { var q = at(box.clientWidth / 2, box.clientHeight / 2); setW(cur, q[0], q[1], box.clientWidth / 2, box.clientHeight / 2); } });
     window.addEventListener('hashchange', function () { setTimeout(init, 30); }); setTimeout(init, 30);
   })();
 
   /* ================= Dove siamo: pallino GPS sulle mappe ================= */
+  var GEO = {};
   (function () {
     var wid = null, wantCenter = null, last = null;
     function btns(t, on) { $$('.geob').forEach(function (b) { b.textContent = t; b.classList.toggle('on', !!on); }); }
@@ -697,7 +763,7 @@
     function stop() { if (wid !== null && navigator.geolocation) navigator.geolocation.clearWatch(wid); wid = null; wantCenter = null; clear(); btns('🎯 Dove siamo', false); msg(''); }
     function hhmm(t) { try { return new Date(t).toLocaleTimeString('it-IT', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }); } catch (e) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); } }
     function place(pos) {
-      last = pos; var la = pos.coords.latitude, lo = pos.coords.longitude, acc = Math.round(pos.coords.accuracy || 0), here = null;
+      last = pos; GEO.last = pos; var la = pos.coords.latitude, lo = pos.coords.longitude, acc = Math.round(pos.coords.accuracy || 0), here = null;
       $$('[data-bb]').forEach(function (b) {
         var bb = b.getAttribute('data-bb').split(',').map(Number);
         var fx = (lo - bb[0]) / (bb[1] - bb[0]), fy = (bb[3] - la) / (bb[3] - bb[2]);
@@ -710,23 +776,211 @@
       });
       msg(here ? '🔵 Siete qui · precisione ±' + acc + ' m · aggiornato alle ' + hhmm(pos.timestamp) : '📡 Posizione trovata (±' + acc + ' m), ma siete fuori da questa mappa: ancora in nave o lontani dalla zona?');
       btns(here ? '🎯 Vi seguo · stop' : '🎯 Fuori mappa · stop', true);
+      if (MAPX.updDest) MAPX.updDest(la, lo);
+      if (wantCenter && MAPX.focus && Date.now() - MAPX.focus < 20000) wantCenter = null;
       if (wantCenter && here) { if (here.b.classList.contains('fm-in') && FMAP.center) FMAP.center(here.fx, here.fy); else here.d.scrollIntoView({ block: 'center', behavior: 'smooth' }); wantCenter = null; }
     }
     function err(e) {
       if (e.code === 1) { stop(); msg('🚫 Il telefono non dà la posizione al sito. In Chrome: lucchetto accanto all\'indirizzo ▸ Autorizzazioni ▸ Posizione ▸ Consenti (e GPS acceso).'); }
       else if (!last) msg(e.code === 3 ? '⏳ Il GPS ci mette un po\'… restate all\'aperto, continuo a cercare.' : '📡 GPS non disponibile adesso: controllate che la posizione del telefono sia accesa.');
     }
+    var autoOff = false;
+    function start(noCenter) {
+      if (!navigator.geolocation) { msg('Questo browser non dà la posizione ai siti.'); return; }
+      wantCenter = !noCenter;
+      if (wid !== null) { if (last) place(last); return; }
+      btns('⏳ Cerco il GPS…', true); msg('Se il telefono lo chiede, consentite la posizione: resta sul telefono, il sito non la invia a nessuno.');
+      wid = navigator.geolocation.watchPosition(place, err, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+    }
+    GEO.start = start;
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.geob'); if (!b) return;
       e.preventDefault(); e.stopPropagation();
-      if (wid !== null) { stop(); return; }
-      if (!navigator.geolocation) { msg('Questo browser non dà la posizione ai siti.'); return; }
-      btns('⏳ Cerco il GPS…', true); msg('Se il telefono lo chiede, consentite la posizione: resta sul telefono, il sito non la invia a nessuno.');
-      wantCenter = b;
-      wid = navigator.geolocation.watchPosition(place, err, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+      if (wid !== null) { stop(); autoOff = true; } else start();
     }, true);
     // il pallino resta aggiornato su tutte le mappe; se si esce dalle pagine con le mappe il GPS si spegne
+    // sulla mappa completa il GPS si accende da solo (se il permesso non è stato negato e non l'avete spento voi)
+    function auto() {
+      if (location.hash !== '#mappa' || wid !== null || autoOff || !navigator.geolocation) return;
+      var go_ = function () { if (location.hash === '#mappa' && wid === null) start(!!(MAPX.focus && Date.now() - MAPX.focus < 20000)); };
+      if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(function (r) { if (r.state !== 'denied') go_(); }, go_); else go_();
+    }
+    window.addEventListener('hashchange', function () { setTimeout(auto, 400); }); setTimeout(auto, 600);
     window.addEventListener('hashchange', function () { setTimeout(function () { if (wid === null) return; if (!current || !$('[data-bb]', current)) stop(); else if (last) { wantCenter = true; place(last); } }, 120); });
+  })();
+
+  /* ================= Percorsi tra le tappe, posizione teorica, meta senza rete ================= */
+  var RJ = null; try { RJ = JSON.parse(($('#routes-json') || {}).textContent || 'null'); } catch (e) {}
+  (function () {
+    var fm = $('#mappa .fm'); if (!fm || !RJ || !FMJ) return;
+    var inn = $('.fm-in', fm), bb = FMJ.bb, VH = 1000 * FMJ.h / FMJ.w;
+    function fx(lo) { return (lo - bb[0]) / (bb[1] - bb[0]); }
+    function fy(la) { return (bb[3] - la) / (bb[3] - bb[2]); }
+    function xy(p) { return (fx(p[1]) * 1000).toFixed(1) + ',' + (fy(p[0]) * VH).toFixed(1); }
+    var LEGS = {}; RJ.legs.forEach(function (l) { LEGS[l.id] = l; });
+    MAPX.legs = LEGS;
+    // linee dei tragitti sopra la mappa (non coprono i tocchi sulle etichette)
+    var svg = '<svg class="fm-rt" viewBox="0 0 1000 ' + VH.toFixed(1) + '" preserveAspectRatio="none" aria-hidden="true">' +
+      RJ.legs.map(function (l) { var d = 'M' + l.pts.map(xy).join('L'); return '<path class="rt-o ' + l.m + '" data-leg="' + l.id + '" d="' + d + '"/><path class="rt ' + l.m + '" data-leg="' + l.id + '" d="' + d + '"/>'; }).join('') +
+      '<line class="dline" x1="0" y1="0" x2="0" y2="0"/></svg>';
+    $('img', inn).insertAdjacentHTML('afterend', svg);
+    var info = $('.fm-info', fm);
+    var NAMES = { '0': 'Porto', '1': 'Catacombe', '2': 'Biblioteca', '3': 'Caffè', '4': 'Kebda', '5': 'Dolci', '6': 'Moschea', '7': 'Pranzo', '8': 'Qaitbay', '9': 'Tramonto', '10': 'Mercati' };
+    function legTxt(l) { return (l.m === 'car' ? '🚕 Uber' : '🚶 A piedi') + ' · ' + l.min + ' · ' + l.km; }
+    MAPX.legTxt = legTxt;
+    MAPX.showLeg = function (id) {
+      var l = LEGS[id]; if (!l) return;
+      fm.classList.add('one'); $$('.fm-rt [data-leg]', fm).forEach(function (p) { p.classList.toggle('sel', p.getAttribute('data-leg') === id); });
+      var xs = l.pts.map(function (p) { return fx(p[1]); }), ys = l.pts.map(function (p) { return fy(p[0]); });
+      info.innerHTML = '<b>' + l.a + ' ' + NAMES[l.a] + ' → ' + l.b + ' ' + NAMES[l.b] + '</b> · ' + legTxt(l) + ' <small>(Google Maps, via ' + l.via + ')</small> <button type="button" class="fm-all">Tutti i tragitti</button>';
+      info.hidden = false; MAPX.focus = Date.now();
+      var fit = function () { FMAP.fit(Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)); };
+      fit(); setTimeout(fit, 750);
+    };
+    fm.addEventListener('click', function (e) {
+      if (!e.target.closest('.fm-all')) return;
+      fm.classList.remove('one'); $$('.fm-rt .sel', fm).forEach(function (p) { p.classList.remove('sel'); }); info.hidden = true;
+    });
+    // pulsante "vedi il tragitto" nella card colorata di ogni tappa
+    var VL = { t0: '0-1', t1: '0-1', t2: '1-2', w1: '2-3', t3: '3-4', t5: '4-5', t6: '5-6', t7: '6-7', w2: '7-8', t8: '7-8', t9: '8-9', t10: '9-10', fine: '10-0' };
+    Object.keys(VL).forEach(function (v) {
+      var s = document.getElementById(v), g = s && $('.go', s), l = LEGS[VL[v]]; if (!g || !l) return;
+      var b = el('button', 'rtb', '🗺️ <b>Vedi il tragitto ' + l.a + ' → ' + l.b + '</b><small>' + legTxt(l) + ' secondo Google Maps · si vede anche senza rete</small>');
+      b.type = 'button'; b.setAttribute('data-leg', l.id); (g.lastElementChild || g).appendChild(b);
+    });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.rtb'); if (!b) return;
+      var id = b.getAttribute('data-leg'); MAPX.focus = Date.now(); go('mappa');
+      setTimeout(function () { MAPX.showLeg(id); }, 140);
+    });
+
+    /* ---- posizione teorica: dove dovreste essere secondo il programma ---- */
+    var ST = RJ.stops;
+    function m(t) { var a = t.split(':'); return +a[0] * 60 + +a[1]; }
+    // [inizio, fine, 'tappa' | tratta]
+    var TL = [['00:00', '08:40', '0'], ['08:40', '09:00', '0-1'], ['09:00', '10:00', '1'], ['10:00', '10:30', '1-2'], ['10:30', '12:00', '2'], ['12:00', '12:30', '2-3'],
+      ['12:30', '12:45', '3'], ['12:45', '12:52', '3-4'], ['12:52', '13:00', '4'], ['13:00', '13:07', '4-5'], ['13:07', '13:20', '5'], ['13:20', '13:40', '5-6'],
+      ['13:40', '14:00', '6'], ['14:00', '14:05', '6-7'], ['14:05', '15:00', '7'], ['15:00', '15:20', '7-8'], ['15:20', '16:30', '8'], ['16:30', '16:40', '8-9'],
+      ['16:40', '17:20', '9'], ['17:20', '17:35', '9-10'], ['17:35', '18:30', '10'], ['18:30', '18:50', '10-0'], ['18:50', '24:00', '0']];
+    function hav(a, b) { var p = Math.PI / 180, d = Math.pow(Math.sin((b[0] - a[0]) * p / 2), 2) + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.pow(Math.sin((b[1] - a[1]) * p / 2), 2); return 12742000 * Math.asin(Math.sqrt(d)); }
+    MAPX.hav = hav;
+    function along(pts, f) {
+      var seg = [], tot = 0; for (var i = 1; i < pts.length; i++) { var d = hav(pts[i - 1], pts[i]); seg.push(d); tot += d; }
+      var want = f * tot; for (var k = 0; k < seg.length; k++) { if (want <= seg[k] || k === seg.length - 1) { var t = seg[k] ? Math.min(1, want / seg[k]) : 0; return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t]; } want -= seg[k]; }
+      return pts[pts.length - 1];
+    }
+    function theo(t) {
+      var x = m(t);
+      for (var i = 0; i < TL.length; i++) {
+        var a = m(TL[i][0]), b = m(TL[i][1]), k = TL[i][2]; if (x < a || x >= b) continue;
+        if (LEGS[k]) { var l = LEGS[k]; return { p: along(l.pts, (x - a) / (b - a)), txt: 'in viaggio ' + l.a + ' ' + NAMES[l.a] + ' → ' + l.b + ' ' + NAMES[l.b] + ' (' + (l.m === 'car' ? '🚕' : '🚶') + ')' }; }
+        var lab = k === '0' ? (x < m('08:30') ? 'ancora a bordo, al porto' : x >= m('19:00') ? 'a bordo, al porto' : (x < 600 ? 'allo sbarco, al porto' : 'al varco del porto, verso la nave')) : 'tappa ' + k + ' · ' + NAMES[k];
+        return { p: ST[k], txt: lab };
+      }
+      return { p: ST['0'], txt: 'al porto' };
+    }
+    MAPX.theo = theo;
+    var tmsg = $('.theo-msg', fm);
+    function drawTheo() {
+      var n = cairoNow(), r = theo(n.time), today = n.date === DAY;
+      $$('[data-bb]').forEach(function (b) {
+        var q = b.getAttribute('data-bb').split(',').map(Number), X = (r.p[1] - q[0]) / (q[1] - q[0]), Y = (q[3] - r.p[0]) / (q[3] - q[2]);
+        var d = $(':scope > .gt', b);
+        if (!(X >= 0 && X <= 1 && Y >= 0 && Y <= 1)) { if (d) d.remove(); return; }
+        if (!d) { d = el('i', 'gt', ''); d.title = 'Dove dovreste essere secondo il programma'; b.appendChild(d); }
+        d.style.left = X * 100 + '%'; d.style.top = Y * 100 + '%';
+      });
+      tmsg.innerHTML = '<i class="lg-theo"></i> Programma' + (today ? '' : ' del 24/12') + ', ore ' + n.time + ': <b>' + r.txt + '</b>';
+      tmsg.hidden = false;
+    }
+    drawTheo(); setInterval(drawTheo, 30000); window.addEventListener('hashchange', function () { setTimeout(drawTheo, 60); });
+
+    /* ---- meta scelta senza rete: linea dritta dalla posizione alla meta ---- */
+    var dmsg = $('.dest-msg', fm), dline = $('.dline', fm), DEST = null;
+    function dir(a, b) {
+      var y = Math.sin((b[1] - a[1]) * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180), x = Math.cos(a[0] * Math.PI / 180) * Math.sin(b[0] * Math.PI / 180) - Math.sin(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.cos((b[1] - a[1]) * Math.PI / 180);
+      var g = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+      return ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest'][Math.round(g / 45) % 8];
+    }
+    function fmtd(d) { return d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km'; }
+    MAPX.updDest = function (la, lo) {
+      if (!DEST) return;
+      var inside = DEST.x >= 0 && DEST.x <= 1 && DEST.y >= 0 && DEST.y <= 1;
+      var t = '📍 Meta: <b>' + DEST.name + '</b>';
+      if (la == null) { t += inside ? ' · accendo il GPS per tracciare la linea dalla vostra posizione…' : ' · è fuori da questa mappa.'; dline.classList.remove('on'); }
+      else {
+        var d = hav([la, lo], DEST.p); t += ' · <b>' + fmtd(d) + '</b> in linea d\'aria, verso <b>' + dir([la, lo], DEST.p) + '</b>' + (d > 1500 ? ' (meglio un Uber)' : ' (circa ' + Math.max(1, Math.round(d * 1.3 / 75)) + ' min a piedi)');
+        var X = fx(lo), Y = fy(la);
+        if (inside) { dline.setAttribute('x1', X * 1000); dline.setAttribute('y1', Y * VH); dline.setAttribute('x2', DEST.x * 1000); dline.setAttribute('y2', DEST.y * VH); dline.classList.add('on'); }
+      }
+      dmsg.innerHTML = t + ' <button type="button" class="dest-x">✕ togli</button>'; dmsg.hidden = false;
+    };
+    MAPX.setDest = function (lat, lon, name) {
+      fm.classList.remove('one'); $$('.fm-rt .sel', fm).forEach(function (p) { p.classList.remove('sel'); }); info.hidden = true;
+      DEST = { p: [lat, lon], name: name, x: fx(lon), y: fy(lat) };
+      var old = $('.gdest', inn); if (old) old.remove();
+      if (DEST.x >= 0 && DEST.x <= 1 && DEST.y >= 0 && DEST.y <= 1) { var d = el('i', 'gdest', ''); d.style.left = DEST.x * 100 + '%'; d.style.top = DEST.y * 100 + '%'; inn.appendChild(d); }
+      MAPX.focus = Date.now(); MAPX.updDest(null);
+      if (GEO.last) { var c = GEO.last.coords; MAPX.updDest(c.latitude, c.longitude); var X = fx(c.longitude), Y = fy(c.latitude);
+        if (X >= 0 && X <= 1 && Y >= 0 && Y <= 1) { var f2 = function () { FMAP.fit(Math.min(X, DEST.x), Math.min(Y, DEST.y), Math.max(X, DEST.x), Math.max(Y, DEST.y)); }; f2(); setTimeout(f2, 750); return; } }
+      var f3 = function () { FMAP.fit(DEST.x - .02, DEST.y - .015, DEST.x + .02, DEST.y + .015); }; f3(); setTimeout(f3, 750);
+    };
+    fm.addEventListener('click', function (e) {
+      if (!e.target.closest('.dest-x')) return;
+      DEST = null; dmsg.hidden = true; dline.classList.remove('on'); var o = $('.gdest', inn); if (o) o.remove();
+    });
+    MAPX.hasDest = function () { return !!DEST; };
+  })();
+
+  /* ---- link a Google Maps senza rete: "apri qui" o "prova su Google Maps" ---- */
+  (function () {
+    function ll(h) {
+      var m = h.match(/query=(-?\d+\.\d+),(-?\d+\.\d+)/) || h.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || h.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      return m ? [+m[1], +m[2]] : null;
+    }
+    function nameOf(a) {
+      var t = a.getAttribute('data-name'); if (t) return t;
+      for (var n = a, k = 0; n && k < 7; n = n.parentElement, k++) {
+        var h = n.querySelector && n.querySelector('.rname, .lt, h3, h4, h2, .stt h2');
+        if (h && h.textContent.trim()) return h.textContent.replace(/\s+/g, ' ').trim().slice(0, 70);
+      }
+      return 'la meta';
+    }
+    var pop = el('div', 'offp', '<div class="offc" role="dialog" aria-modal="true" aria-labelledby="offt"><button type="button" class="off-x" aria-label="Chiudi">✕</button>' +
+      '<div class="offt" id="offt">📵 Mi sa che non hai connessione</div><p class="offn"></p><div class="offb"><button type="button" class="off-here">🗺️ Apri qui</button><button type="button" class="off-g">Prova su Google Maps</button></div></div>');
+    pop.hidden = true; document.body.appendChild(pop);
+    var cur = null;
+    function close() { pop.hidden = true; cur = null; }
+    pop.addEventListener('click', function (e) {
+      if (e.target === pop || e.target.closest('.off-x')) { close(); return; }
+      if (!cur) return;
+      if (e.target.closest('.off-g')) { var h = cur.href; close(); location.href = h; return; }
+      if (e.target.closest('.off-here')) {
+        var c = cur; close(); MAPX.focus = Date.now(); go('mappa');
+        setTimeout(function () { if (MAPX.setDest) MAPX.setDest(c.p[0], c.p[1], c.name); if (GEO.start) GEO.start(true); }, 160);
+      }
+    });
+    function ask(a, p) {
+      cur = { href: a.href, p: p, name: nameOf(a) };
+      $('.offn', pop).innerHTML = 'Vuoi aprire <b>' + cur.name.replace(/</g, '&lt;') + '</b> sulla mappa della guida? Funziona anche offline: vi mostro la meta e una linea dritta dalla vostra posizione.';
+      pop.hidden = false; $('.off-here', pop).focus();
+    }
+    // la rete c'è davvero? (navigator.onLine dice "sì" anche col Wi-Fi senza internet)
+    function probe(ms) {
+      return new Promise(function (ok) {
+        var done = false, t = setTimeout(function () { if (!done) { done = true; ok(false); } }, ms);
+        fetch('https://www.google.com/generate_204?_=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(function () { if (!done) { done = true; clearTimeout(t); ok(true); } }, function () { if (!done) { done = true; clearTimeout(t); ok(false); } });
+      });
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="google.com/maps"]'); if (!a || e.defaultPrevented) return;
+      var p = ll(a.href); if (!p) return;
+      e.preventDefault();
+      if (navigator.onLine === false) { ask(a, p); return; }
+      var slow = setTimeout(function () { toast('📡 Controllo la connessione…', 2500); }, 450);
+      probe(2500).then(function (on) { clearTimeout(slow); if (on) location.href = a.href; else ask(a, p); });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) close(); });
   })();
 
   /* ================= avvio ================= */
