@@ -110,7 +110,24 @@
   // tocco su "sulla mappa": evidenzia l'etichetta
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a.tc-m'); if (!a) return; setTimeout(function () { var p = $('.mpin[data-code="' + a.getAttribute('data-code') + '"]'); if (p) { p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); } }, 60); });
 
+  // Cerca e Mappa completa: in cima agli strumenti
+  var tCerca = toolPage('cerca', '🔎', 'Strumenti', 'Cerca nella guida');
+  tCerca.insertAdjacentHTML('beforeend', '<div class="srch"><input type="search" id="q" placeholder="Es. kebda, Uber, bancomat, Qaitbay…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Cerca nella guida"><div class="sr-n" aria-live="polite"></div><div class="sr-l"></div></div>');
+  var FMJ = null; try { FMJ = JSON.parse(($('#fullmap-json') || {}).textContent || 'null'); } catch (e) {}
+  var fmTpl = $('#fullmap-img'), fmImg = fmTpl ? $('img', fmTpl.content || fmTpl) : null;
+  if (FMJ && fmImg) {
+    var tMap = toolPage('mappa', '🗺️', 'Strumenti', 'Mappa completa');
+    var LEG = [['lg-t', '1', 'tappe'], ['', 'F', 'facoltative', '#e67e22'], ['', 'R', 'ristoranti', '#2e7d32'], ['', 'J', 'succhi', '#00897b'], ['', 'S', 'souvenir', '#8e44ad'],
+      ['', 'C', 'cambio', '#b7950b'], ['', 'B', 'banca', '#6d4c41'], ['', 'A', 'bancomat', '#1f618d'], ['', '★', 'curiosità', '#d81b60'], ['', 'X', 'se avanza tempo', '#3949ab']];
+    tMap.insertAdjacentHTML('beforeend', '<p class="wm-i">La mappa del poster A3 con tutto: tappe, ristoranti, succhi, souvenir, cambio, curiosità e luoghi extra. <b>Toccate un\'etichetta</b> per aprire la sua pagina; con ＋ e － ingrandite, col dito vi spostate.</p>' +
+      '<div class="fm"><div class="fm-z"><button data-z="-1" aria-label="Rimpicciolisci">－</button><button data-z="0">⤢ Intera</button><button data-z="1" aria-label="Ingrandisci">＋</button></div>' +
+      '<div class="fm-box"><div class="fm-in" style="aspect-ratio:' + FMJ.w + '/' + FMJ.h + '"><img src="' + fmImg.getAttribute('src') + '" alt="Mappa completa di Alessandria con tutte le tappe" loading="lazy">' +
+      FMJ.pins.filter(function (q) { return document.getElementById(q.h); }).map(function (q) { return '<a class="fmp" href="#' + q.h + '" style="left:' + q.x + '%;top:' + q.y + '%;width:' + q.w + '%;height:' + q.hh + '%" aria-label="' + q.c + '"></a>'; }).join('') +
+      '</div></div><div class="fm-leg">' + LEG.map(function (l) { return '<span><i class="' + l[0] + '"' + (l[3] ? ' style="background:' + l[3] + '"' : '') + '>' + l[1] + '</i>' + l[2] + '</span>'; }).join('') + '<span>⚠️ fregature</span></div></div>');
+  }
+
   var TOOLS = [
+    ['cerca', '🔎', 'Cerca', 'Una parola in tutta la guida'], ['mappa', '🗺️', 'Mappa completa', 'Tutto sulla mappa, etichette toccabili'],
     ['piano', '📋', 'Piano e verifiche', 'Opzioni, trasferimenti, budget, avvertenze'],
     ['cambio', '💱', 'Cambio', 'Convertitore EGP ⇄ €'], ['uber', '🚕', 'Uber', 'Prezzi giusti e frasi per l\'autista'],
     ['cibo', '🍽️', 'Cibo', 'Mappa dei ristoranti e schede'], ['souvenir', '🛍️', 'Souvenir', 'Mappa dei negozi e schede'],
@@ -586,6 +603,88 @@
     li.addEventListener('click', function () { li.classList.toggle('done'); done[k] = li.classList.contains('done'); store.set('done', done); });
   });
   $$('a[href^="http"]').forEach(function (a) { a.target = '_blank'; a.rel = 'noopener'; });
+
+  /* ================= Cerca nella guida ================= */
+  (function () {
+    var page = $('#cerca'); if (!page) return;
+    var inp = $('#q', page), list = $('.sr-l', page), info = $('.sr-n', page), IDX = null, RES = [];
+    var norm = function (x) { return (x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+    var esc = function (x) { return x.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var BLK = 'p,li,td,th,h2,h3,h4,h5,dd,dt,figcaption,.rname,.gpsc';
+    function hidden(e, v) { for (var x = e; x && x !== v; x = x.parentElement) { var pa = x.parentElement; if (getComputedStyle(x).display === 'none' && !(pa && pa.classList.contains('cmini')) && !(pa && pa.classList.contains('plc') && pa.closest('.cmini'))) return true; } return false; }
+    // testo leggibile: spazi tra un blocco e l'altro, senza l'etichetta del tasto
+    function txt(b) { var c = b.cloneNode(true); $$('.mlab', c).forEach(function (x) { x.remove(); }); $$('div,p,li,h2,h3,h4,h5,td,th,dt,dd,br,small,figcaption', c).forEach(function (x) { x.before(' '); x.after(' '); }); $$('b,strong,span,i,em', c).forEach(function (x) { var n = x.nextSibling, a = x.textContent; if (n && n.nodeType === 3 && /[0-9A-Za-zÀ-ÿ.!?:)]$/.test(a) && /^[^\s,.;:!?)\]'’-]/.test(n.nodeValue)) x.after(' '); }); return c.textContent.replace(/\s+/g, ' ').trim(); }
+    function build() {
+      IDX = [];
+      $$('.view', wrap).forEach(function (v) {
+        if (v.id === 'cerca') return;
+        var vt = v === home ? '🏠 Indice' : (v.classList.contains('tool') ? '🧰 ' : LABEL[v.id] === '🚶' ? '🚶 In cammino · ' : (LABEL[v.id] ? 'Tappa ' + LABEL[v.id] + ' · ' : '')) + title(v.id);
+        var on = v.classList.contains('on'); if (!on) v.classList.add('on');   // per leggere gli stili serve la pagina visibile
+        var seen = [], texts = {}, w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT);
+        for (var n; (n = w.nextNode());) {
+          if (!n.nodeValue.trim()) continue;
+          var pe = n.parentElement; if (!pe || pe.closest('script,style,template,.mlab,.vnav,svg,button,.htools')) continue;
+          var b = pe.closest(BLK); if (!b || b.textContent.length > 500) b = pe;
+          if (seen.indexOf(b) >= 0) continue; seen.push(b);
+          var t = txt(b); if (t.length < 2 || texts[t] || hidden(b, v)) continue; texts[t] = 1;
+          IDX.push({ v: v, vt: vt, el: b, t: t, n: norm(t) });
+        }
+        if (!on) v.classList.remove('on');
+      });
+    }
+    function snip(t, q) {
+      var i = norm(t).indexOf(q); if (i < 0) return esc(t.slice(0, 140));
+      var a = Math.max(0, i - 50), z = Math.min(t.length, i + q.length + 90);
+      return (a ? '…' : '') + esc(t.slice(a, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length, z)) + (z < t.length ? '…' : '');
+    }
+    var SUG = ['kebda', 'Uber', 'bancomat', 'pesce', 'Cleopatra', 'grazie', 'solo carta', 'souvenir', 'tramonto', 'nave'];
+    function run() {
+      var raw = inp.value.trim(), q = norm(raw); RES = [];
+      if (q.length < 2) { info.textContent = 'Scrivete almeno 2 lettere: cerca in tappe, ristoranti, storie, frasi e strumenti. Oppure provate:'; list.innerHTML = '<div class="sr-sug">' + SUG.map(function (x) { return '<button type="button">' + x + '</button>'; }).join('') + '</div>'; return; }
+      if (!IDX) build();
+      var words = q.split(/\s+/).filter(Boolean);
+      var hits = IDX.filter(function (r) { return words.every(function (x) { return r.n.indexOf(x) >= 0; }); });
+      info.textContent = hits.length ? hits.length + (hits.length === 1 ? ' risultato' : ' risultati') + (hits.length > 80 ? ' · ecco i primi 80' : '') : 'Nessun risultato per «' + raw + '». Provate con un\'altra parola.';
+      var html = '', last = null;
+      hits.slice(0, 80).forEach(function (r, i) { if (r.v !== last) { html += '<div class="sr-g">' + esc(r.vt) + '</div>'; last = r.v; } RES.push(r); html += '<a class="sr-i" href="#' + r.v.id + '" data-i="' + i + '">' + snip(r.t, words[0]) + '</a>'; });
+      list.innerHTML = html;
+    }
+    var tmr = null; inp.addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(run, 120); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); run(); } });
+    function flashEl(t) { t.classList.remove('srflash'); void t.offsetWidth; t.classList.add('srflash'); setTimeout(function () { t.classList.remove('srflash'); }, 2600); }
+    list.addEventListener('click', function (e) {
+      var sb = e.target.closest('.sr-sug button'); if (sb) { inp.value = sb.textContent; run(); return; }
+      var a = e.target.closest('a.sr-i'); if (!a) return;
+      e.preventDefault(); e.stopPropagation();
+      var r = RES[+a.getAttribute('data-i')]; if (!r) return;
+      var h = '#' + r.v.id; if (location.hash === h) route(); else location.hash = h;
+      setTimeout(function () {
+        var mini = r.el.closest('.cmini'), tgt = mini || r.el;
+        tgt.scrollIntoView({ block: 'center' }); flashEl(tgt);
+        if (mini && mini.closest('section.tappa')) setTimeout(function () { popOpen(mini); setTimeout(function () { if (r.el !== mini) { r.el.scrollIntoView({ block: 'center' }); flashEl(r.el); } }, 120); }, 450);
+      }, 80);
+    });
+    function onCerca() { if (location.hash === '#cerca') { if (!inp.value) run(); setTimeout(function () { inp.focus(); }, 60); } }
+    window.addEventListener('hashchange', onCerca); setTimeout(onCerca, 0);
+    run();
+  })();
+
+  /* ================= Mappa completa: zoom ================= */
+  (function () {
+    var fm = $('#mappa .fm'); if (!fm) return;
+    var box = $('.fm-box', fm), inn = $('.fm-in', fm), Z = [1, 1.6, 2.5, 4], zi = innerWidth < 600 ? 2 : 1, ready = false;
+    function setZ(nz, cx, cy) {
+      var w = box.clientWidth, h = box.clientHeight;
+      if (cx == null) { cx = (box.scrollLeft + w / 2) / inn.offsetWidth; cy = (box.scrollTop + h / 2) / inn.offsetHeight; }
+      zi = Math.max(0, Math.min(Z.length - 1, nz));
+      if (zi === 0) { inn.style.width = Math.min(w, h * FMJ.w / FMJ.h) + 'px'; inn.style.margin = '0 auto'; } else { inn.style.width = (Z[zi] * 100) + '%'; inn.style.margin = '0'; }
+      box.scrollLeft = cx * inn.offsetWidth - w / 2; box.scrollTop = cy * inn.offsetHeight - h / 2;
+      fm.setAttribute('data-z', zi);
+    }
+    fm.addEventListener('click', function (e) { var b = e.target.closest('.fm-z button'); if (!b) return; var d = +b.getAttribute('data-z'); setZ(d === 0 ? 0 : zi + d, d === 0 ? .5 : null, d === 0 ? .5 : null); });
+    function init() { if (location.hash === '#mappa' && !ready && box.clientWidth) { ready = true; setZ(zi, .55, .42); } }
+    window.addEventListener('hashchange', function () { setTimeout(init, 30); }); setTimeout(init, 30);
+  })();
 
   /* ================= avvio ================= */
   route();
