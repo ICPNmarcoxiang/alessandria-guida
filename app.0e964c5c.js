@@ -1164,7 +1164,7 @@
       '<div class="wvig-k">12月24日 · 回到船上啦 🛳️</div>' +
       '<div class="wvig-h">今天辛苦啦！🌙</div>' +
       '<p class="np">从地下墓穴一路逛到夕阳下的城堡，你今天肯定表现得超级棒！👏</p>' +
-      '<p class="np">小脚丫是不是已经在抗议了？快回船舱躺平充电吧 🔋😆</p>' +
+      '<p class="np">今天走了不少路，回船舱好好休息一下吧 😌</p>' +
       '<p class="np">在这里，我先偷偷提前祝你：<b>圣诞快乐！</b>🎄✨</p>' +
       '<div class="wvig-f">Marco 和 Mishmish（喵～）🐾</div>' +
       '<div class="wvig-b one"><button type="button" class="wvig-x">收到！晚安 🌙</button></div></div>');
