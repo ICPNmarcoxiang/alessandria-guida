@@ -1152,6 +1152,31 @@
     window.addEventListener('hashchange', function () { if (location.hash !== '#mappa') close(); });
   })();
 
+  // auguri della Vigilia: SOLO il 24/12/2026, ora del Cairo, verso l'arrivo della nave (07:00–11:00), una volta sola
+  (function () {
+    var n = cairoNow();
+    if (n.date !== '2026-12-24' || n.time < '07:00' || n.time >= '11:00' || store.get('vigilia')) return;
+    store.set('vigilia', 1);
+    var mas = document.querySelector('img[src*="mascot_s_ciao"]');
+    var v = el('div', 'wvig', '<div class="wvig-c" role="dialog" aria-modal="true" aria-label="Buona Vigilia">' +
+      '<div class="wvig-sn" aria-hidden="true">✦ ✧ ❄ ✦ ✧ ❄ ✦</div>' +
+      (mas ? '<img class="wvig-m" src="' + mas.getAttribute('src') + '" alt="">' : '') +
+      '<div class="wvig-k">24 dicembre · in arrivo ad Alessandria</div>' +
+      '<div class="wvig-h">🎄 Buona Vigilia di Natale!</div>' +
+      '<p class="wvig-ar" dir="rtl">عيد ميلاد مجيد · أهلاً بكم في الإسكندرية</p>' +
+      '<p class="wvig-tr"><i>ʿīd milād magīd · ahlan bīkum fil-Iskandariyya</i><br>Buon Natale · Benvenuti ad Alessandria</p>' +
+      '<p>Oggi la Vigilia la passiamo sulla costa dove Alessandro Magno disegnò una città con la farina: catacombe, la nuova Biblioteca, caffè alla turca, il tramonto dal forte di Qaitbay. Buona visita, e godetevi ogni tappa!</p>' +
+      '<p class="wvig-r">🛳️ Ricordate: <b>a bordo entro le 19:00</b>.</p>' +
+      '<div class="wvig-f">Eli e Mishmish 🐾</div>' +
+      '<div class="wvig-b"><button type="button" class="wvig-go">🚢 Si parte: tappa 0</button><button type="button" class="wvig-x">Chiudi</button></div></div>');
+    document.body.appendChild(v);
+    requestAnimationFrame(function () { v.classList.add('open'); });
+    v.addEventListener('click', function (e) {
+      var go_ = e.target.closest('.wvig-go');
+      if (e.target === v || go_ || e.target.closest('.wvig-x')) { v.classList.remove('open'); setTimeout(function () { v.remove(); }, 260); if (go_) go('t0'); }
+    });
+  })();
+
   /* ================= avvio ================= */
   route();
   fit(); window.addEventListener('resize', fit);
