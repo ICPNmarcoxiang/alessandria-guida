@@ -123,8 +123,9 @@ section.tappa .prog { display: none !important; }
 .wbar { transition: height .2s; }
 .wb-clock { display: block; max-height: 16px; overflow: hidden; transition: max-height .2s, opacity .2s; }
 .wbar button, .wb-sem i { transition: padding .2s, font-size .2s, width .2s, height .2s; }
-.wdots { transition: top .2s, transform .2s; }
-.wdt, .wdi { transition: transform .2s; }
+.wdots { transition: top .2s, transform .2s, background-color .2s, border-color .2s; }
+.wdt, .wdi { transition: transform .2s, background-color .2s, color .2s; }
+.wdi { --c: #2b2140; }
 .wprog { transition: top .2s; }
 .wdrawer { transition: opacity .2s, top .2s; }
 body.sc-dn .wbar { height: 34px; }
@@ -133,7 +134,11 @@ body.sc-dn .wbar button { padding-top: 1px !important; padding-bottom: 1px !impo
 body.sc-dn .wbar .wb-tools { font-size: 14px !important; }
 body.sc-dn .wb-sem { height: 32px; }
 body.sc-dn .wb-sem i { width: 21px; height: 21px; }
-body.sc-dn .wdots { top: calc(35.5px + env(safe-area-inset-top)); transform: translateY(-100%); box-shadow: none; }
+body.sc-dn .wdots { top: calc(35.5px + env(safe-area-inset-top)); transform: translateY(-15px); background: transparent; border-bottom-color: transparent; box-shadow: none; pointer-events: none; }
+body.sc-dn .wdt, body.sc-dn .wdi { background: var(--c, #2b2140); color: transparent; border-color: #2b2140; pointer-events: auto; }
+body.sc-dn .wdi svg { opacity: 0; }
+body.sc-dn .wdt.walk { opacity: .9; width: 10px; height: 10px; }
+body.sc-dn .wdt.cur, body.sc-dn .wdi.cur { transform: none; box-shadow: none; }
 body.sc-dn .wprog { top: calc(34px + env(safe-area-inset-top)) !important; }
 body.sc-dn .wdrawer, body.sc-dn .wdrawer.right { top: calc(36.5px + env(safe-area-inset-top)) !important; }
 .wbnav { transition: padding .2s; }
@@ -142,6 +147,9 @@ body.sc-dn .wbnav { grid-template-columns: 1fr 1fr; padding-top: 4px; padding-bo
 body.sc-dn .wbnav a, body.sc-dn .wbnav button { min-height: 30px; padding-top: 0; padding-bottom: 0; justify-content: center; }
 body.sc-dn .wbnav .bn-t, body.sc-dn .wbnav .bn-c { display: none !important; }
 body.sc-dn .wbnav .bn-a { font-size: 16px; }
+
+/* niente linea di avanzamento in alto */
+.wprog { display: none !important; }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Lalezar&family=Noto+Naskh+Arabic:wght@500;700&display=block" rel="stylesheet">
 <style>@page { size: A4; margin: 0; }
