@@ -678,8 +678,25 @@
     var tm = $('#mappa'), intro = $('#mappa > .wm-i'), leg = $('.fm-leg', fm);
     var ov = el('div', 'fm-ov', ''); ['.dest-msg', '.fm-info', '.geo-msg', '.theo-msg'].forEach(function (q) { var x = $(q, fm); if (x) ov.appendChild(x); });
     fm.appendChild(ov);
-    var pan = el('div', 'fm-lgp', '<button type="button" class="fm-lgx" aria-label="Chiudi">✕</button><b class="fm-lgt">ℹ️ Come si usa la mappa</b>');
-    if (intro) pan.appendChild(intro); if (leg) pan.appendChild(leg);
+    // pannello ℹ️: tre blocchi ordinati (come si usa · linee e pallini · luoghi)
+    var chip = function (c, t) { return '<i class="lg-c" style="background:' + c + '">' + t + '</i>'; };
+    var row = function (ic, t) { return '<div class="lg-r"><span class="lg-i">' + ic + '</span><span>' + t + '</span></div>'; };
+    var pan = el('div', 'fm-lgp', '<button type="button" class="fm-lgx" aria-label="Chiudi">✕</button><b class="fm-lgt">ℹ️ Come si usa la mappa</b>' +
+      '<div class="lg-sec"><h4>Come si usa</h4>' +
+        row('👆', '<b>Toccate un segno</b> per aprire la sua pagina') +
+        row('🤏', '<b>Due dita</b> o doppio tocco per ingrandire, un dito per spostarvi') +
+        row('🎯', '<b>Dove siamo</b>: la vostra posizione col GPS, anche senza internet') +
+        row('🛣️', '<b>Tragitti</b>: accende o spegne le linee tra le tappe') + '</div>' +
+      '<div class="lg-sec"><h4>Linee e pallini</h4><div class="lg-g">' +
+        row('<i class="lg-car"></i>', 'Uber') + row('<i class="lg-walk"></i>', 'A piedi') +
+        row('<i class="lg-gd"></i>', 'Voi (GPS)') + row('<i class="lg-theo"></i>', 'Dove dovreste essere') + '</div>' +
+        '<p class="lg-note">Tragitti, tempi e km presi da Google Maps.</p></div>' +
+      '<div class="lg-sec"><h4>Luoghi</h4><div class="lg-g">' +
+        row('<i class="lg-st">1</i>', 'Tappe') + row(chip('#e67e22', 'F'), 'Facoltative') + row(chip('#2e7d32', 'R'), 'Ristoranti') + row(chip('#00897b', 'J'), 'Succhi') +
+        row(chip('#8e44ad', 'S'), 'Souvenir') + row(chip('#b7950b', 'C'), 'Cambio') + row(chip('#6d4c41', 'B'), 'Banca') + row(chip('#1f618d', 'A'), 'Bancomat') +
+        row(chip('#d81b60', '★'), 'Curiosità') + row(chip('#3949ab', 'X'), 'Se avanza tempo') + row('⚠️', 'Fregature') + row(chip('#b03a2e', 'R'), 'Locale da evitare') + '</div>' +
+        '<p class="lg-note">Lettere e numeri sono gli stessi del poster A3.</p></div>');
+    if (intro) intro.remove(); if (leg) leg.remove();
     pan.hidden = true; fm.appendChild(pan);
     fm.addEventListener('click', function (e) {
       if (e.target.closest('.fm-lgb')) { pan.hidden = !pan.hidden; return; }
