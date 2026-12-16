@@ -94,6 +94,23 @@ section.sec, #indice, [id] { scroll-margin-top: 104px !important; }
 section.tappa .prog { display: none !important; }
 .wdrawer.right { top: calc(48.5px + env(safe-area-inset-top)) !important; }
 @media print { .wdots { display: none !important; } }
+/* semaforo del tempo */
+.wb-sem { display: flex !important; flex-direction: column; align-items: center; gap: 3px; padding: 4px 6px !important; border-radius: 11px !important; background: #2b2140 !important; }
+.wb-sem i, .clock .sem i { display: block; width: 9px; height: 9px; border-radius: 50%; background: #5d5470; }
+.wb-sem[data-s="r"] i.r, .clock[data-s="r"] .sem i.r { background: #ff3b30; box-shadow: 0 0 7px #ff3b30; }
+.wb-sem[data-s="y"] i.y, .clock[data-s="y"] .sem i.y { background: #ffcc00; box-shadow: 0 0 7px #ffcc00; }
+.wb-sem[data-s="g"] i.g, .clock[data-s="g"] .sem i.g { background: #34c759; box-shadow: 0 0 7px #34c759; }
+.clock { scroll-margin-top: 104px; }
+.clock .clh { align-items: center; }
+.clock .sem { flex: none; display: inline-flex; flex-direction: column; gap: 3px; background: #2b2140; border-radius: 10px; padding: 4px 5px; margin-right: 4px; }
+.clock .sem i { width: 11px; height: 11px; }
+.semnote { font: 700 14.5px/1.35 'M PLUS Rounded 1c', sans-serif; padding: 8px 12px; border-bottom: 1.5px dashed rgba(0,0,0,.18); background: #fff; }
+.semnote small { font-weight: 500; color: #6b5a7a; font-size: 12.5px; }
+.clock[data-s] .clg > div { transition: opacity .3s, filter .3s; }
+.clock[data-s="g"] .clg > div:not(.cg), .clock[data-s="y"] .clg > div:not(.cy), .clock[data-s="r"] .clg > div:not(.cr) { opacity: .35; filter: grayscale(1); }
+.clock[data-s="g"] .cg b::after, .clock[data-s="y"] .cy b::after, .clock[data-s="r"] .cr b::after { content: '👉 ADESSO'; margin-left: 8px; font-size: 11px; background: #2b2140; color: #fff; border-radius: 8px; padding: 1px 7px; vertical-align: 2px; }
+.clock.flash { animation: semflash 1.2s ease; }
+@keyframes semflash { 0%, 60% { box-shadow: 0 0 0 4px #ffd447; } 100% { box-shadow: 3px 3px 0 var(--tc, #2b2140); } }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Lalezar&family=Noto+Naskh+Arabic:wght@500;700&display=block" rel="stylesheet">
 <style>@page { size: A4; margin: 0; }

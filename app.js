@@ -188,6 +188,7 @@
 
   /* ================= 3. barra in alto ================= */
   var bar = el('div', 'wbar',
+    '<button class="wb-sem" aria-label="Semaforo del tempo"><i class="r"></i><i class="y"></i><i class="g"></i></button>' +
     '<div class="wb-mid"><b class="wb-title">Alessandria · tappa per tappa</b><span class="wb-clock"></span></div>' +
     '<button class="wb-now" aria-label="Dove dovremmo essere adesso">📍 Adesso</button>' +
     '<button class="wb-tools" aria-label="Strumenti">🧰</button>');
@@ -276,6 +277,51 @@
     if (s) { s.classList.add('now'); var h = $('h2', s); if (h) h.insertAdjacentHTML('beforeend', '<span class="nowtag">ADESSO</span>'); }
     $$('a[href="#' + st[0] + '"].drow, .wd-a[data-id="' + st[0] + '"], .wdt[data-id="' + st[0] + '"]').forEach(function (r) { r.classList.add('now'); });
   }
+
+  /* ---- semaforo del tempo: si accende da solo con l'ora del Cairo ---- */
+  // [prima di questa ora = in anticipo, da questa ora = in ritardo] (dai testi di ogni tappa)
+  var SEM = { t0: ['08:45', '09:15'], t1: ['09:45', '10:15'], t2: ['11:30', '12:15'], w1: ['12:05', '12:15'], t3: ['12:30', '12:50'],
+    t5: ['13:05', '13:30'], t6: ['13:50', '14:05'], t7: ['14:40', '15:15'], w2: ['15:05', '15:30'], t8: ['16:00', '16:30'],
+    t9: ['17:05', '17:30'], t10: ['17:45', '18:30'], fine: ['18:45', '19:00'] };
+  var SEMTXT = { g: '🟢 siete in anticipo', y: '🟡 siete in orario', r: '🔴 siete in ritardo' };
+  var semBtn = $('.wb-sem', bar);
+  // la luce va sopra, a sinistra, in ogni tappa
+  $$('section.tappa').forEach(function (sec) {
+    var c = $('.clock', sec), h = $('.shead', sec); if (!c || !h) return;
+    h.parentNode.insertBefore(c, h.nextSibling);
+    var clh = $('.clh', c);
+    clh.insertAdjacentHTML('afterbegin', '<span class="sem" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>');
+    clh.insertAdjacentHTML('afterend', '<div class="semnote"></div>');
+  });
+  function semMode() {
+    var n = cairoNow(), q = (location.search.match(/[?&]ora=(\d\d:\d\d)/) || [])[1];
+    if (q) return { t: q, m: 'prova', why: 'ora di prova ' + q };
+    if (n.date === DAY) return { t: n.time, m: 'live' };
+    if (n.time >= '08:00' && n.time < '19:30') return { t: n.time, m: 'prova', why: 'oggi non è il 24 dicembre: prova con l\'ora attuale del Cairo, ' + n.time };
+    return { t: n.time, m: 'off' };
+  }
+  function semOf(id, t) { var s = SEM[id]; return s ? (t < s[0] ? 'g' : (t >= s[1] ? 'r' : 'y')) : ''; }
+  function updSem() {
+    var md = semMode();
+    $$('section.tappa').forEach(function (sec) {
+      var c = $('.clock', sec), note = c && $('.semnote', c); if (!note) return;
+      var st = md.m === 'off' ? '' : semOf(sec.id, md.t);
+      c.setAttribute('data-s', st);
+      note.innerHTML = !st ? '⚫ Il semaforo si accende il 24 dicembre, con l\'ora del Cairo.'
+        : (md.m === 'live' ? 'Sono le <b>' + md.t + '</b> al Cairo: <b>' + SEMTXT[st] + '</b>.' : '<b>' + SEMTXT[st] + '</b> <small>(' + md.why + ')</small>');
+    });
+    var cur = current && current.classList.contains('tappa') ? current.id : '';
+    var s = cur && md.m !== 'off' ? semOf(cur, md.t) : '';
+    semBtn.setAttribute('data-s', s);
+    semBtn.setAttribute('aria-label', 'Semaforo del tempo: ' + (s ? SEMTXT[s].slice(3) : 'spento'));
+  }
+  semBtn.onclick = function () {
+    closeAll();
+    var c = current && current.classList.contains('tappa') && $('.clock', current);
+    if (!c) { $('.wb-now', bar).click(); return; }
+    window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - 104, behavior: 'smooth' });
+    c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+  };
 
   var toastEl = el('div', 'wtoast'); document.body.appendChild(toastEl);
   var toastT;
@@ -377,7 +423,8 @@
   /* ================= avvio ================= */
   route();
   fit(); window.addEventListener('resize', fit);
-  markNow(); setInterval(markNow, 30000);
+  markNow(); updSem(); setInterval(function () { markNow(); updSem(); }, 30000);
+  window.addEventListener('hashchange', updSem);
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').then(function () {
