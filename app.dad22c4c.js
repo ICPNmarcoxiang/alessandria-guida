@@ -446,6 +446,17 @@
     var h = $('.lh', lc); h.parentNode.insertBefore(b, h.nextSibling);
   });
 
+  /* inizio della tappa: la mascotte introduce, poi la scheda colorata con mappa della zona e trasporto */
+  $$('section.tappa').forEach(function (sec) {
+    var si = $(':scope > .sintro', sec); if (!si) return;
+    var sh = $(':scope > .shead', si), tip = $(':scope > .tip', si), go = $(':scope > .go', si), zm = $(':scope > .zmap', sec);
+    if (tip) { tip.classList.add('tipintro'); si.insertBefore(tip, si.firstChild); }
+    if (!sh) return;
+    sh.classList.add('shjoin');
+    if (zm) { zm.classList.add('inhead'); sh.appendChild(zm); }
+    if (go) { go.classList.add('inhead'); sh.appendChild(go); }
+  });
+
   /* curiosità, storie e attività extra: nella tappa solo il titolo, il resto in una finestra dal basso */
   var POPK = { sc: '🤯 Curiosità', lc: '📖 La storia', xc: '➕ Se avanza tempo', facx: '🧭 Meta facoltativa', psc: '📸 Posa da provare', money: '💶 Cambio e bancomat qui vicino', frodi: '⚠️ Occhio alle fregature', phrase: '🗣️ Frasi utili' };
   function kindOf(c) { var l = c.classList; return l.contains('facx') ? 'facx' : l.contains('psc') ? 'psc' : l.contains('money') ? 'money' : l.contains('frodi') ? 'frodi' : l.contains('phrase') ? 'phrase' : l.contains('sc') ? 'sc' : l.contains('lc') ? 'lc' : 'xc'; }
