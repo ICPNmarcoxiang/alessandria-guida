@@ -73,8 +73,45 @@
   var tHow = $('#howto'); if (tHow) { tHow.classList.add('tool'); wrap.appendChild(tHow); }
   if (fonti) { fonti.id = 'fonti'; fonti.classList.add('tool'); wrap.appendChild(fonti); }
 
+
+  // Cibo e Souvenir: mappa con etichette cliccabili + le schede prese dalle tappe
+  var WM = {}; try { WM = JSON.parse(($('#wmaps-json') || {}).textContent || '{}'); } catch (e) {}
+  var wmImg = {}; var tpl = $('#wmaps-img'); if (tpl) $$('img', tpl.content || tpl).forEach(function (im) { wmImg[im.getAttribute('data-k')] = im.getAttribute('src'); });
+  function cardsByCode() { var o = {}; $$('.rcard').forEach(function (c) { var k = $('.rcode', c); if (k && !c.closest('section.tool')) o[k.textContent.trim()] = c; }); return o; }
+  var CARDS = cardsByCode();
+  function mapBlock(key, page) {
+    var m = WM[key]; if (!m || !wmImg[key]) return '';
+    return '<div class="wmap" id="wm-' + key + '"><div class="wm-t">🗺️ ' + m.title + '</div><div class="wm-box" style="aspect-ratio:' + m.w + '/' + m.h + '"><img src="' + wmImg[key] + '" alt="Mappa: ' + m.title + '" loading="lazy">' +
+      (m.stops || []).map(function (q) { var sid = (q.n === '3' || q.n === '4') ? 't3' : 't' + q.n; return document.getElementById(sid) ? '<a class="mstop" href="#' + sid + '" style="left:' + q.x + '%;top:' + q.y + '%" aria-label="Tappa ' + q.n + '">' + q.n + '</a>' : ''; }).join('') +
+      m.pins.map(function (p) { return '<a class="mpin' + (p.avoid ? ' avoid' : '') + (m.kind === 'souv' ? ' sv' : '') + '" data-code="' + p.code + '" href="#' + page + '-' + p.code + '" style="left:' + p.x + '%;top:' + p.y + '%" aria-label="Scheda ' + p.code + '">' + p.code + '</a>'; }).join('') +
+      '</div><div class="wm-n">Toccate un\'etichetta per aprire la scheda. I cerchi rossi numerati sono le tappe.</div></div>';
+  }
+  function cardClone(code, page, mapKey) {
+    var c = CARDS[code]; if (!c) return null;
+    var k = c.cloneNode(true); k.id = page + '-' + code; k.classList.add('tcard');
+    var sec = c.closest('section'), lab = sec && LABEL[sec.id];
+    var links = '<div class="tc-l"><a href="#wm-' + mapKey + '" class="tc-m" data-code="' + code + '">🗺️ sulla mappa</a>' + (lab ? '<a href="#' + sec.id + '" class="tc-s">📍 tappa ' + lab + '</a>' : '') + '</div>';
+    var body = $('.rbody', k) || k; body.insertAdjacentHTML('afterbegin', links);
+    return k;
+  }
+  function mapPage(id, icon, title, groups, intro) {
+    var t = toolPage(id, icon, 'Strumenti', title);
+    t.insertAdjacentHTML('beforeend', '<p class="wm-i">' + intro + '</p>');
+    groups.forEach(function (key) {
+      var m = WM[key]; if (!m) return;
+      t.insertAdjacentHTML('beforeend', mapBlock(key, id));
+      m.pins.forEach(function (p) { var k = cardClone(p.code, id, key); if (k) t.appendChild(k); });
+    });
+    return t;
+  }
+  if (WM.cibo_porto) mapPage('cibo', '🍽️', 'Cibo: dove mangiare', ['cibo_porto', 'cibo_raml'], 'Le due zone dove si mangia oggi: <b>porto e Anfushi</b> (pranzo, pesce) e <b>Raml</b> (caffè, kebda, dolci). Etichetta verde = consigliato, rossa = da evitare.');
+  if (WM.souv_raml) mapPage('souvenir', '🛍️', 'Souvenir: dove comprare', ['souv_catacombe', 'souv_raml', 'souv_mansheya'], 'I negozi della guida nell\'ordine della giornata: <b>Catacombe</b> (mattina), <b>Raml e Biblioteca</b> (dolci, datteri, argento, libri) e <b>Mansheya e Attarine</b> (mercati, spezie, oro, antiquari) a fine giornata.');
+  // tocco su "sulla mappa": evidenzia l'etichetta
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a.tc-m'); if (!a) return; setTimeout(function () { var p = $('.mpin[data-code="' + a.getAttribute('data-code') + '"]'); if (p) { p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); } }, 60); });
+
   var TOOLS = [
     ['cambio', '💱', 'Cambio', 'Convertitore EGP ⇄ €'], ['uber', '🚕', 'Uber', 'Prezzi giusti e frasi per l\'autista'],
+    ['cibo', '🍽️', 'Cibo', 'Mappa dei ristoranti e schede'], ['souvenir', '🛍️', 'Souvenir', 'Mappa dei negozi e schede'],
     ['meteo', '🌤️', 'Meteo e vestiti', 'Ora per ora, cosa indossare'], ['zaino', '🎒', 'Zaino e soldi', 'Cosa portare, regole d\'oro'],
     ['nave', '🚢', 'Nave e gruppo', 'Orari della nave e punto d\'incontro'], ['pose', '📸', 'Manuale delle pose', 'Foto per 1, 2, 3 e 4 persone'],
     ['frasi', '🗣️', 'Frasi utili', 'Taxi, bar, ristorante, negozi'], ['sos', '🆘', 'Emergenze', 'Numeri, ospedali, ambasciata'],
@@ -143,7 +180,7 @@
     var v = (t && viewOf(t)) || home;
     var changed = current !== v;
     show(v);
-    if (t && t !== v && id !== 'indice') t.scrollIntoView();
+    if (t && t !== v && id !== 'indice') { t.scrollIntoView(); if (t.classList.contains('tcard') || t.classList.contains('wmap')) { t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } }
     else if (changed || !id || id === 'home' || id === 'indice') window.scrollTo(0, 0);
     onScroll();
   }
