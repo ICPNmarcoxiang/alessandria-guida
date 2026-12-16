@@ -147,11 +147,15 @@
   function setBnav(v) {
     var i = ORDER.indexOf(v.id);
     var isTool = v.classList.contains('tool');
-    document.body.classList.toggle('has-bnav', i >= 0 || isTool);
+    document.body.classList.toggle('has-bnav', true);
+    if (v === home) { var f = ORDER[0];
+      bnav.innerHTML = '<a class="bn-p wtools-open" href="#" aria-label="Apri gli strumenti"><span class="bn-a">🧰</span><span class="bn-t"><small>Utili</small><span class="bn-x">Strumenti</span></span></a>' +
+        '<button class="bn-c" type="button" aria-label="Apri l\'elenco delle tappe"><b>☰</b><small>tappe</small></button>' +
+        '<a class="bn-n" href="#' + f + '" aria-label="Prima tappa: ' + title(f) + '"><span class="bn-t"><small>Si parte</small><span class="bn-x">' + LABEL[f] + ' · ' + title(f) + '</span></span><span class="bn-a">▶</span></a>'; return; }
     if (isTool) { bnav.innerHTML = '<a class="bn-p" href="#home" aria-label="Torna all\'indice"><span class="bn-a">◀</span><span class="bn-t"><small>Inizio</small><span class="bn-x">Indice</span></span></a>' +
         '<button class="bn-c" type="button" aria-label="Apri l\'elenco delle tappe"><b>☰</b><small>tappe</small></button>' +
         '<a class="bn-n wtools-open" href="#" aria-label="Altri strumenti"><span class="bn-t"><small>Altri</small><span class="bn-x">🧰 Strumenti</span></span><span class="bn-a">▶</span></a>'; return; }
-    if (i < 0) { bnav.innerHTML = ''; return; }
+    if (i < 0) { document.body.classList.remove('has-bnav'); bnav.innerHTML = ''; return; }
     var p = ORDER[i - 1], n = ORDER[i + 1];
     bnav.innerHTML =
       (p ? '<a class="bn-p" href="#' + p + '" aria-label="Tappa precedente: ' + title(p) + '"><span class="bn-a">◀</span><span class="bn-t"><small>Prima</small><span class="bn-x">' + LABEL[p] + ' · ' + title(p) + '</span></span></a>'
