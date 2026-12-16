@@ -96,10 +96,11 @@ section.tappa .prog { display: none !important; }
 @media print { .wdots { display: none !important; } }
 /* semaforo del tempo: un bollino del colore acceso, la scheda si apre dal basso */
 .wb-sem { display: grid !important; place-items: center; width: 40px; height: 40px; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
-.wb-sem i, .clock .sem i { display: block; width: 22px; height: 22px; border-radius: 50%; border: 0; box-sizing: border-box; background: radial-gradient(circle at 35% 30%, #fff 0 8%, #d9d4e0 30%, #a59eb2 100%); box-shadow: inset 0 -2px 4px rgba(0,0,0,.18); }
-.wb-sem[data-s="r"] i, .clock[data-s="r"] .sem i { background: radial-gradient(circle at 35% 30%, #fff 0 8%, #ff7a70 30%, #ff3b30 70%, #d61f14 100%); box-shadow: 0 0 6px 2px rgba(255,59,48,.75), 0 0 18px 6px rgba(255,59,48,.45); }
-.wb-sem[data-s="y"] i, .clock[data-s="y"] .sem i { background: radial-gradient(circle at 35% 30%, #fff 0 8%, #fff09a 30%, #ffcc00 70%, #e0a800 100%); box-shadow: 0 0 6px 2px rgba(255,190,0,.8), 0 0 18px 6px rgba(255,170,0,.5); }
-.wb-sem[data-s="g"] i, .clock[data-s="g"] .sem i { background: radial-gradient(circle at 35% 30%, #fff 0 8%, #8ef0a6 30%, #34c759 70%, #1f9e40 100%); box-shadow: 0 0 6px 2px rgba(52,199,89,.75), 0 0 18px 6px rgba(52,199,89,.45); }
+.wb-sem i, .clock .sem i { display: block; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #2b2140; box-sizing: border-box; background: radial-gradient(circle at 35% 30%, #fff 0 9%, #e4e0ea 32%, #b9b3c4 100%); box-shadow: 2px 2px 0 #2b2140; }
+.wb-sem:active i { transform: translate(1px, 1px); }
+.wb-sem[data-s="r"] i, .clock[data-s="r"] .sem i { background: radial-gradient(circle at 35% 30%, #fff 0 9%, #ff8a80 32%, #ff3b30 72%, #d61f14 100%); box-shadow: 2px 2px 0 #2b2140, 0 0 12px 3px rgba(255,59,48,.65); }
+.wb-sem[data-s="y"] i, .clock[data-s="y"] .sem i { background: radial-gradient(circle at 35% 30%, #fff 0 9%, #fff3a8 32%, #ffcc00 72%, #e0a800 100%); box-shadow: 2px 2px 0 #2b2140, 0 0 12px 3px rgba(255,150,0,.7); }
+.wb-sem[data-s="g"] i, .clock[data-s="g"] .sem i { background: radial-gradient(circle at 35% 30%, #fff 0 9%, #9af5b2 32%, #34c759 72%, #1f9e40 100%); box-shadow: 2px 2px 0 #2b2140, 0 0 12px 3px rgba(52,199,89,.65); }
 .wrap section.tappa .clock { display: none !important; }
 .semb { padding: 2px 14px 22px; }
 .semb .clock { display: block !important; margin: 0; }
