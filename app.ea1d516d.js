@@ -29,7 +29,7 @@
   }
   var ship = $('section.ship'), meteo2 = ship && $('.meteo2', ship);
   var zaino = $$('section.sec.prima', wrap).filter(function (s) { return s.parentElement === wrap && !s.id && !s.classList.contains('ship'); })[0];
-  var sos = $$('section.appx', wrap).filter(function (s) { return !s.classList.contains('fonti'); })[0];
+  var sos = $$('section.appx', wrap).filter(function (s) { return !s.classList.contains('fonti') && !s.classList.contains('piano'); })[0];
   var fonti = $('section.appx.fonti');
   var uberBlk = $('.blk.money.uber'), taxiFrasi = uberBlk && uberBlk.parentElement.querySelector('.blk.phrase');
 
@@ -72,6 +72,7 @@
   if (sos) { sos.id = 'sos'; sos.classList.add('tool'); wrap.appendChild(sos); }
   var tHow = $('#howto'); if (tHow) { tHow.classList.add('tool'); wrap.appendChild(tHow); }
   if (fonti) { fonti.id = 'fonti'; fonti.classList.add('tool'); wrap.appendChild(fonti); }
+  var piano = $('section.appx.piano'); if (piano) { piano.id = 'piano'; piano.classList.add('tool'); wrap.appendChild(piano); }
 
 
   // Cibo e Souvenir: mappa con etichette cliccabili + le schede prese dalle tappe
@@ -110,6 +111,7 @@
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a.tc-m'); if (!a) return; setTimeout(function () { var p = $('.mpin[data-code="' + a.getAttribute('data-code') + '"]'); if (p) { p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); } }, 60); });
 
   var TOOLS = [
+    ['piano', '📋', 'Piano e verifiche', 'Opzioni, trasferimenti, budget, avvertenze'],
     ['cambio', '💱', 'Cambio', 'Convertitore EGP ⇄ €'], ['uber', '🚕', 'Uber', 'Prezzi giusti e frasi per l\'autista'],
     ['cibo', '🍽️', 'Cibo', 'Mappa dei ristoranti e schede'], ['souvenir', '🛍️', 'Souvenir', 'Mappa dei negozi e schede'],
     ['meteo', '🌤️', 'Meteo e vestiti', 'Ora per ora, cosa indossare'], ['zaino', '🎒', 'Zaino e soldi', 'Cosa portare, regole d\'oro'],
