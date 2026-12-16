@@ -884,18 +884,22 @@
     // linee dei tragitti sopra la mappa (non coprono i tocchi sulle etichette)
     var svg = '<svg class="fm-rt" viewBox="0 0 1000 ' + VH.toFixed(1) + '" preserveAspectRatio="none" aria-hidden="true">' +
       RJ.legs.map(function (l) { var d = 'M' + l.pts.map(xy).join('L'); return '<path class="rt-o ' + l.m + '" data-leg="' + l.id + '" d="' + d + '"/><path class="rt ' + l.m + '" data-leg="' + l.id + '" d="' + d + '"/>'; }).join('') +
+      RJ.legs.map(function (l) { return '<path class="rt-hit" data-leg="' + l.id + '" d="M' + l.pts.map(xy).join('L') + '"/>'; }).join('') +
       '<line class="dline" x1="0" y1="0" x2="0" y2="0"/></svg>';
     ($('.fm-tl', inn) || $('img', inn)).insertAdjacentHTML('afterend', svg);
     var info = $('.fm-info', fm);
     var NAMES = { '0': 'Porto', '1': 'Catacombe', '2': 'Biblioteca', '3': 'Caffè', '4': 'Kebda', '5': 'Dolci', '6': 'Moschea', '7': 'Pranzo', '8': 'Qaitbay', '9': 'Tramonto', '10': 'Mercati' };
-    function legTxt(l) { return (l.m === 'car' ? '🚕 Uber' : '🚶 A piedi') + ' · ' + l.min + ' · ' + l.km; }
-    MAPX.legTxt = legTxt;
-    MAPX.showLeg = function (id) {
+    var UBP = { '0-1': [50, 90], '1-2': [60, 100], '5-6': [45, 80], '9-10': [40, 70], '10-0': [35, 60] };   // EGP per l'auto intera, come nella tabella Uber
+    var eu = function (v) { return (v / RATE).toFixed(1).replace(/\.0$/, '').replace('.', ','); };
+    function ubp(id) { var u = UBP[id]; return u ? u[0] + '–' + u[1] + ' EGP ≈ ' + eu(u[0]) + '–' + eu(u[1]) + ' €' : ''; }
+    function legTxt(l) { return (l.m === 'car' ? '🚕 Uber' : '🚶 A piedi') + ' · ' + l.min + ' · ' + l.km + (l.m === 'car' && UBP[l.id] ? ' · ' + ubp(l.id) : ''); }
+    MAPX.legTxt = legTxt; MAPX.ubp = ubp; MAPX.names = NAMES;
+    MAPX.showLeg = function (id, nofit) {
       var l = LEGS[id]; if (!l) return;
       setRt(true); fm.classList.add('one'); $$('.fm-rt [data-leg]', fm).forEach(function (p) { p.classList.toggle('sel', p.getAttribute('data-leg') === id); });
       var xs = l.pts.map(function (p) { return fx(p[1]); }), ys = l.pts.map(function (p) { return fy(p[0]); });
       info.innerHTML = '<b>' + l.a + ' ' + NAMES[l.a] + ' → ' + l.b + ' ' + NAMES[l.b] + '</b> · ' + legTxt(l) + ' <small>(Google Maps, via ' + l.via + ')</small> <button type="button" class="fm-all">Tutti i tragitti</button>';
-      info.hidden = false; MAPX.focus = Date.now();
+      info.hidden = false; MAPX.focus = Date.now(); if (nofit) return;
       var fit = function () { FMAP.fit(Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)); };
       fit(); setTimeout(fit, 750);
     };
@@ -927,7 +931,7 @@
     var TL = [['00:00', '08:40', '0'], ['08:40', '09:00', '0-1'], ['09:00', '10:00', '1'], ['10:00', '10:30', '1-2'], ['10:30', '12:00', '2'], ['12:00', '12:30', '2-3'],
       ['12:30', '12:45', '3'], ['12:45', '12:52', '3-4'], ['12:52', '13:00', '4'], ['13:00', '13:07', '4-5'], ['13:07', '13:20', '5'], ['13:20', '13:40', '5-6'],
       ['13:40', '14:00', '6'], ['14:00', '14:05', '6-7'], ['14:05', '15:00', '7'], ['15:00', '15:20', '7-8'], ['15:20', '16:30', '8'], ['16:30', '16:40', '8-9'],
-      ['16:40', '17:20', '9'], ['17:20', '17:35', '9-10'], ['17:35', '18:30', '10'], ['18:30', '18:50', '10-0'], ['18:50', '24:00', '0']];
+      ['16:40', '17:20', '9'], ['17:20', '17:35', '9-10'], ['17:35', '18:30', '10'], ['18:30', '18:50', '10-0'], ['18:50', '24:00', '0']]; MAPX.TL = TL;
     function hav(a, b) { var p = Math.PI / 180, d = Math.pow(Math.sin((b[0] - a[0]) * p / 2), 2) + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.pow(Math.sin((b[1] - a[1]) * p / 2), 2); return 12742000 * Math.asin(Math.sqrt(d)); }
     MAPX.hav = hav;
     function along(pts, f) {
@@ -1110,7 +1114,30 @@
         t.scrollIntoView({ block: 'center' }); t.classList.remove('mkflash'); void t.offsetWidth; t.classList.add('mkflash');
       }, 380);   // se ha una sua scheda nella pagina, apritela
     }
+    function openLeg(id) {
+      var l = MAPX.legs && MAPX.legs[id]; if (!l) return;
+      MAPX.showLeg(id, true);
+      var N = MAPX.names || {}, car = l.m === 'car', tl = (MAPX.TL || []).filter(function (t) { return t[2] === id; })[0];
+      var dest = l.b === '0' ? 'fine' : l.b === '4' ? 't3' : 't' + l.b, pr = MAPX.ubp(id);
+      cur = { leg: id, h: dest };
+      $('.wd-h b', sh).textContent = car ? '🚕 Tragitto in Uber' : '🚶 Tragitto a piedi';
+      $('.mkb', sh).innerHTML = '<div class="mk-hd"><b class="mk-cd mk-leg ' + l.m + '">' + (car ? '🚕' : '🚶') + '</b><div><h3>' + l.a + ' ' + esc(N[l.a]) + ' → ' + l.b + ' ' + esc(N[l.b]) + '</h3><div class="mk-m">via ' + esc(l.via) + ' · percorso di Google Maps</div></div></div>' +
+        '<div class="mk-st3">' +
+          '<div><span>⏱️</span><b>' + esc(l.min) + '</b><small>' + (car ? 'in auto, più l\'attesa' : 'a piedi') + '</small></div>' +
+          '<div><span>📏</span><b>' + esc(l.km) + '</b><small>di strada</small></div>' +
+          (car && pr ? '<div class="pr"><span>💶</span><b>' + pr.split(' ≈ ')[0] + '</b><small>≈ ' + pr.split(' ≈ ')[1] + ' per l\'auto intera</small></div>'
+            : tl ? '<div><span>🕒</span><b>' + tl[0] + '–' + tl[1] + '</b><small>nel programma</small></div>' : '') +
+        '</div>' +
+        (car && tl ? '<p class="mk-tl">🕒 Nel programma: <b>' + tl[0] + '–' + tl[1] + '</b></p>' : '') +
+        '<div class="mk-d"><p>' + (car ? 'Prezzo di riferimento della guida: quello giusto lo mostra l\'app prima di confermare. Se è più del doppio, aspettate 5 minuti o provate Careem o InDrive.'
+          : (pr ? 'Stanchi? Un Uber per questo tratto costa circa <b>' + pr + '</b> per l\'auto intera.' : 'Tempo di Google Maps a passo normale: con le soste per le foto contate qualche minuto in più.')) + '</p></div>' +
+        '<div class="mk-bt"><button type="button" class="mk-go"><span>📖</span><span><b>' + (l.b === '0' ? 'Apri il rientro al porto' : 'Apri la tappa ' + l.b) + '</b><small>' + esc(pageOf(dest)) + '</small></span></button>' +
+        '<button type="button" class="mk-fit"><span>🔎</span><span><b>Inquadra tutto il tragitto</b><small>la mappa si sposta sulla linea</small></span></button></div>';
+      sh.classList.add('open'); $('.wd-in', sh).scrollTop = 0;
+    }
     fm.addEventListener('click', function (e) {
+      var r = e.target.closest && e.target.closest('.rt-hit');
+      if (r && fm.contains(r)) { e.preventDefault(); e.stopPropagation(); openLeg(r.getAttribute('data-leg')); return; }
       var m = e.target.closest('.mkr'); if (!m || !fm.contains(m) || !m.hasAttribute('data-i')) return;
       e.preventDefault(); e.stopPropagation(); open(m);
     });
@@ -1118,7 +1145,8 @@
     sh.addEventListener('click', function (e) {
       if (e.target === sh || e.target.closest('.wd-x')) { close(); return; }
       if (!cur) return; var x = cur;
-      if (e.target.closest('.mk-go')) openPage(x);
+      if (e.target.closest('.mk-fit')) { close(); MAPX.showLeg(x.leg); return; }
+      if (e.target.closest('.mk-go')) { if (x.leg) { close(); location.hash = '#' + x.h; } else openPage(x); }
       else if (e.target.closest('.mk-dest')) { close(); if (MAPX.setDest) MAPX.setDest(+x.lat, +x.lon, x.t); if (GEO.start) GEO.start(true); }
     });
     window.addEventListener('hashchange', function () { if (location.hash !== '#mappa') close(); });
