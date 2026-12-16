@@ -125,9 +125,9 @@
       (function () {
         var b = FMJ.bb, X = function (lo) { return ((lo - b[0]) / (b[1] - b[0]) * 100).toFixed(3) + '%'; }, Y = function (la) { return ((b[3] - la) / (b[3] - b[2]) * 100).toFixed(3) + '%'; };
         var ok = function (h) { return h && document.getElementById(h); };
-        return FMJ.warn.map(function (w) { return '<span class="mkr wn" style="left:' + X(w[1]) + ';top:' + Y(w[0]) + '" title="Attenzione: leggete Fai attenzione">⚠️</span>'; }).join('') +
-          FMJ.pts.map(function (q) { var t = ok(q.h) ? 'a' : 'span'; return '<' + t + ' class="fmp mkr pt"' + (t === 'a' ? ' href="#' + q.h + '"' : '') + ' aria-label="' + q.c + '" style="left:' + X(q.lon) + ';top:' + Y(q.lat) + ';--c:' + q.col + '"><i></i><span class="ml">' + q.c + '</span></' + t + '>'; }).join('') +
-          FMJ.stops.map(function (q) { return '<a class="fmp mkr st" href="#' + q.h + '" aria-label="' + q.n + '" style="left:' + X(q.lon) + ';top:' + Y(q.lat) + '"><b>' + q.n + '</b><span class="ml">' + q.name + '</span></a>'; }).join('');
+        return FMJ.warn.map(function (w, i) { return '<span class="mkr wn" role="button" tabindex="0" data-i="w' + i + '" aria-label="Attenzione: zona da fregature" style="left:' + X(w[1]) + ';top:' + Y(w[0]) + '">⚠️</span>'; }).join('') +
+          FMJ.pts.map(function (q, i) { var t = ok(q.h) ? 'a' : 'span'; return '<' + t + ' class="fmp mkr pt" data-i="p' + i + '"' + (t === 'span' ? ' role="button" tabindex="0"' : '') + (t === 'a' ? ' href="#' + q.h + '"' : '') + ' aria-label="' + q.c + '" style="left:' + X(q.lon) + ';top:' + Y(q.lat) + ';--c:' + q.col + '"><i></i><span class="ml">' + q.c + '</span></' + t + '>'; }).join('') +
+          FMJ.stops.map(function (q, i) { return '<a class="fmp mkr st" data-i="s' + i + '" href="#' + q.h + '" aria-label="' + q.n + '" style="left:' + X(q.lon) + ';top:' + Y(q.lat) + '"><b>' + q.n + '</b><span class="ml">' + q.name + '</span></a>'; }).join('');
       })() +
       '</div></div><div class="fm-info" hidden></div><div class="theo-msg" hidden></div><div class="dest-msg" hidden></div><div class="fm-leg"><span><i class="lg-car"></i>Uber</span><span><i class="lg-walk"></i>a piedi</span><span><i class="lg-theo"></i>dove dovreste essere</span>' + LEG.map(function (l) { return '<span><i class="' + l[0] + '"' + (l[3] ? ' style="background:' + l[3] + '"' : '') + '>' + l[1] + '</i>' + l[2] + '</span>'; }).join('') + '<span>⚠️ fregature</span></div></div>');
   }
@@ -683,7 +683,7 @@
     var row = function (ic, t) { return '<div class="lg-r"><span class="lg-i">' + ic + '</span><span>' + t + '</span></div>'; };
     var pan = el('div', 'fm-lgp', '<button type="button" class="fm-lgx" aria-label="Chiudi">✕</button><b class="fm-lgt">ℹ️ Come si usa la mappa</b>' +
       '<div class="lg-sec"><h4>Come si usa</h4>' +
-        row('👆', '<b>Toccate un segno</b> per aprire la sua pagina') +
+        row('👆', '<b>Toccate un segno</b>: dal basso esce una scheda con cos\'è e il tasto per la sua pagina') +
         row('🤏', '<b>Due dita</b> o doppio tocco per ingrandire, un dito per spostarvi') +
         row('🎯', '<b>Dove siamo</b>: la vostra posizione col GPS, anche senza internet') +
         row('🛣️', '<b>Tragitti</b>: accende o spegne le linee tra le tappe') + '</div>' +
@@ -1047,6 +1047,81 @@
       probe(2500).then(function (on) { clearTimeout(slow); if (on) location.href = a.href; else ask(a, p); });
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) close(); });
+  })();
+
+  // tocco su un segno della mappa: tendina dal basso con cos'è e il tasto per la sua pagina
+  (function () {
+    var fm = $('#mappa .fm'), FJ = $('#fullmap-json'); if (!fm || !FJ) return;
+    var D = JSON.parse(FJ.textContent), cur = null;
+    var sh = el('div', 'wdrawer wmkd', '<div class="wd-in"><div class="wd-h"><b></b><button class="wd-x" aria-label="Chiudi">✕</button></div><div class="mkb"></div></div>');
+    document.body.appendChild(sh);
+    var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var dist2 = function (a, b, c, d) { var x = (d - b) * Math.cos(a * Math.PI / 180); return x * x + (c - a) * (c - a); };
+    function pageOf(h) {   // nome della pagina in cui si arriva
+      var e = h && document.getElementById(h); if (!e) return '';
+      var v = e.classList.contains('view') ? e : e.closest('.view'); if (!v) return '';
+      var n = (v.querySelector('h2') || {}).textContent || ''; n = n.trim();
+      if (/^t\d+$/.test(v.id)) { var k = v.querySelector('.skick'); return (k ? k.textContent.split('·')[0].trim() + ' · ' : '') + n; }
+      return n || v.id;
+    }
+    function findCard(x) {   // la scheda della cosa dentro la sua pagina, se c'è
+      var v = x.h && document.getElementById(x.h); if (!v || (!x.f && !x.fk)) return null;
+      var cs = $$('.cmini', v).concat($$('.xc:not(.cmini), .blk:not(.cmini)', v)), c = null;
+      if (x.f) c = cs.filter(function (y) { return y.textContent.indexOf(x.f) >= 0; })[0];
+      if (!c && x.fk) c = cs.filter(function (y) { return kindOf(y) === x.fk; })[0];
+      return c || null;
+    }
+    function close() { sh.classList.remove('open'); cur = null; }
+    function open(m) {
+      var id = m.getAttribute('data-i') || '', n = +id.slice(1), x = {};
+      if (id[0] === 's') {
+        var q = D.stops[n], s = document.getElementById(q.h);
+        var kick = s && s.querySelector('.skick'), h2 = s && s.querySelector('h2'), ar = s && s.querySelector('.sar'), bub = s && s.querySelector('.tip .bubble'), mas = s && s.querySelector('.tip img.mas');
+        x = { k: '📍 ' + (kick ? kick.textContent.trim() : 'Tappa ' + q.n), t: h2 ? h2.textContent.trim() : q.name, ar: ar ? ar.textContent.trim() : '', d: bub ? bub.innerHTML : '', mas: mas ? mas.getAttribute('src') : '',
+          chip: '<b class="mk-st">' + esc(q.n) + '</b>', h: q.h, lat: q.lat, lon: q.lon, go: 'Apri la tappa ' + q.n };
+      } else if (id[0] === 'p') {
+        var p = D.pts[n], i = p.i || {};
+        x = { k: i.k, t: i.t, ar: i.ar, m: i.m, d: i.d ? esc(i.d) : '', chip: '<b class="mk-cd" style="background:' + p.col + '">' + esc(p.c) + '</b>', h: p.h, lat: p.lat, lon: p.lon, f: i.f, fk: i.fk };
+      } else if (id[0] === 'w') {
+        var w = D.warn[n], best = null, bd = 1e9;   // la tappa più vicina che ha "Occhio alle fregature"
+        D.stops.forEach(function (q) { var s = document.getElementById(q.h); if (!s || !s.querySelector('.frodi')) return; var d = dist2(w[0], w[1], q.lat, q.lon); if (d < bd) { bd = d; best = q; } });
+        var fr = best && document.getElementById(best.h).querySelector('.frodi'), tt = fr ? $$('.fgrid > *', fr).map(function (y) { var b = $('b', y); return b ? b.textContent.trim() : ''; }).filter(Boolean) : [];
+        x = { k: '⚠️ Zona da fregature', t: 'Qui state più attenti', m: best ? 'Vicino alla tappa ' + best.n + ' · ' + best.name : '', d: tt.length ? 'I trucchi da conoscere: <b>' + tt.map(esc).join('</b> · <b>') + '</b>.' : '', chip: '<b class="mk-wn">⚠️</b>',
+          h: best && best.h, lat: w[0], lon: w[1], fk: 'frodi', go: 'Leggi «Occhio alle fregature»', nodest: 1 };
+      }
+      if (!x.t) return;
+      if (!x.d && x.f) { var cc = findCard(x); if (cc) { var tx = $$('.xt, .ss, p:not(.op), li', cc).concat($$('p', cc)).map(function (y) { return y.textContent.trim(); }).filter(function (t) { return t.length > 30; })[0]; if (tx) x.d = esc(tx.length > 230 ? tx.slice(0, 230).replace(/\s+\S*$/, '') + '…' : tx); } }
+      cur = x;
+      $('.wd-h b', sh).textContent = x.k || 'Sulla mappa';
+      var pg = x.h ? pageOf(x.h) : '';
+      $('.mkb', sh).innerHTML = '<div class="mk-hd">' + x.chip + '<div><h3>' + esc(x.t) + '</h3>' + (x.ar ? '<div class="mk-ar" dir="rtl">' + esc(x.ar) + '</div>' : '') + (x.m ? '<div class="mk-m">' + esc(x.m) + '</div>' : '') + '</div></div>' +
+        (x.d ? '<div class="mk-d' + (x.mas ? ' mas' : '') + '">' + (x.mas ? '<img src="' + x.mas + '" alt="">' : '') + '<p>' + x.d + '</p></div>' : '') +
+        '<div class="mk-bt">' + (pg ? '<button type="button" class="mk-go"><span>📖</span><span><b>' + esc(x.go || 'Apri la pagina') + '</b><small>' + esc(pg) + '</small></span></button>' : '') +
+        (x.nodest ? '' : '<button type="button" class="mk-dest"><span>🧭</span><span><b>Portami qui</b><small>linea da dove siete, anche senza rete</small></span></button>') + '</div>';
+      sh.classList.add('open'); $('.wd-in', sh).scrollTop = 0;
+    }
+    function openPage(x) {
+      close(); location.hash = '#' + x.h;
+      if (!x.f && !x.fk) return;
+      setTimeout(function () {
+        var c = findCard(x); if (!c) return;
+        if (c.classList.contains('cmini')) { popOpen(c); return; }
+        var r = x.f && $$('tr, li', c).filter(function (y) { return y.textContent.indexOf(x.f) >= 0; })[0], t = r || c;   // schede sempre aperte (dove si mangia): ci si porta lì
+        t.scrollIntoView({ block: 'center' }); t.classList.remove('mkflash'); void t.offsetWidth; t.classList.add('mkflash');
+      }, 380);   // se ha una sua scheda nella pagina, apritela
+    }
+    fm.addEventListener('click', function (e) {
+      var m = e.target.closest('.mkr'); if (!m || !fm.contains(m) || !m.hasAttribute('data-i')) return;
+      e.preventDefault(); e.stopPropagation(); open(m);
+    });
+    fm.addEventListener('keydown', function (e) { var m = e.target.closest && e.target.closest('.mkr[data-i]'); if (m && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(m); } });
+    sh.addEventListener('click', function (e) {
+      if (e.target === sh || e.target.closest('.wd-x')) { close(); return; }
+      if (!cur) return; var x = cur;
+      if (e.target.closest('.mk-go')) openPage(x);
+      else if (e.target.closest('.mk-dest')) { close(); if (MAPX.setDest) MAPX.setDest(+x.lat, +x.lon, x.t); if (GEO.start) GEO.start(true); }
+    });
+    window.addEventListener('hashchange', function () { if (location.hash !== '#mappa') close(); });
   })();
 
   /* ================= avvio ================= */
