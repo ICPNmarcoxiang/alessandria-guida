@@ -144,15 +144,8 @@
   if (day) {
     $$('a.drow[href="#howto"], a.drow[href="#pose"]', day).forEach(function (r) { r.remove(); });
     var PRE = [
-      ['howto', '📖', 'Come leggere questa guida', '2 minuti', '#2c3e66'],
-      ['piano', '📋', 'Piano e verifiche', 'avvertenze, opzioni, budget', '#6c3483'],
-      ['nave', '🚢', 'Nave e gruppo', 'orari della nave e ritrovo', '#1f5f8b'],
-      ['meteo', '🌤️', 'Meteo e vestiti', 'cosa indossare', '#d68910'],
-      ['zaino', '🎒', 'Zaino e soldi', 'cosa portare, contanti', '#7d6608'],
-      ['cambio', '💱', 'Cambio EGP ⇄ €', 'quanto vale 1 €', '#117a65'],
-      ['uber', '🚕', 'Uber: quanto deve costare', 'prezzi di riferimento', '#b9770e'],
-      ['pose', '📸', 'Il manuale delle pose', 'da ripassare prima di scendere', '#e0457b'],
-      ['sos', '🆘', 'Emergenze', 'numeri da salvare', '#c0392b']
+      ['meteo', '🌤️', 'Meteo e vestiti', 'che tempo farà, cosa indossare', '#d68910'],
+      ['zaino', '🎒', 'Cosa portare nello zaino', 'documenti, carta, contanti, giacca', '#7d6608']
     ].filter(function (r) { return document.getElementById(r[0]); });
     day.insertAdjacentHTML('afterbegin', '<div class="dhead">🧳 Prima di partire</div>' + PRE.map(function (r) {
       return '<a class="drow dpre" href="#' + r[0] + '" style="--c:' + r[4] + '"><span class="dnum" style="--c:' + r[4] + '">' + r[1] + '</span><span class="dtt"><b>' + r[2] + '</b><span class="dt">' + r[3] + '</span></span><span class="dots"></span><span class="dp">vai ▸</span></a>';
