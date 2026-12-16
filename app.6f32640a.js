@@ -445,6 +445,36 @@
     b.onclick = function () { var o = lc.classList.toggle('open'); b.textContent = o ? '▲ Chiudi la storia' : lab; if (!o) lc.scrollIntoView({ block: 'nearest' }); };
     var h = $('.lh', lc); h.parentNode.insertBefore(b, h.nextSibling);
   });
+
+  /* curiosità, storie e attività extra: nella tappa solo il titolo, il resto in una finestra dal basso */
+  var POPK = { sc: '🤯 Curiosità', lc: '📖 La storia', xc: '➕ Se avanza tempo' };
+  var popSheet = el('div', 'wdrawer wpopd', '<div class="wd-in"><div class="wd-h"><b></b><button class="wd-x" aria-label="Chiudi">✕</button></div><div class="popb"></div></div>');
+  document.body.appendChild(popSheet);
+  var popCard = null, popHold = null;
+  function popClose() {
+    if (popCard) { popCard.classList.add('mini'); popCard.classList.remove('open'); popHold.parentNode.replaceChild(popCard, popHold); popCard = popHold = null; }
+    popSheet.classList.remove('open');
+  }
+  function popOpen(card) {
+    popClose(); closeAll(); if (typeof semSheet !== 'undefined') semSheet.classList.remove('open');
+    popHold = card.cloneNode(true); card.parentNode.replaceChild(popHold, card);
+    card.classList.remove('mini'); if (card.classList.contains('lc')) card.classList.add('open');
+    var k = card.classList.contains('sc') ? 'sc' : card.classList.contains('lc') ? 'lc' : 'xc';
+    $('.wd-h b', popSheet).textContent = POPK[k];
+    var body = $('.popb', popSheet); body.innerHTML = ''; body.appendChild(card);
+    popCard = card; popSheet.classList.add('open'); $('.wd-in', popSheet).scrollTop = 0;
+  }
+  $$('section.tappa .sc, section.tappa .lc, section.tappa .xc').forEach(function (c) {
+    if (c.closest('.hsample')) return;
+    c.classList.add('mini'); c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0');
+  });
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest('.mini'); if (!c || !c.closest('section.tappa')) return;
+    e.preventDefault(); e.stopPropagation(); popOpen(c);
+  }, true);
+  document.addEventListener('keydown', function (e) { var c = e.target.closest && e.target.closest('.mini'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); popOpen(c); } });
+  popSheet.addEventListener('click', function (e) { if (e.target === popSheet || e.target.closest('.wd-x')) popClose(); });
+  window.addEventListener('hashchange', popClose);
   var done = store.get('done') || {};
   $$('.chk li, .cki').forEach(function (li, i) {
     var k = 'c' + i;
