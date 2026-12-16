@@ -455,11 +455,23 @@
     sh.classList.add('shjoin');
     if (zm) { zm.classList.add('inhead'); sh.appendChild(zm); }
     if (go) { go.classList.add('inhead'); sh.appendChild(go); }
+    // il testo del luogo subito sotto la scheda colorata, poi tutti i tasti
+    var pl = $(':scope > .plc.h3', sec); if (pl) sec.insertBefore(pl, si.nextSibling);
+    if (sec.id === 'fine') return;
+    var ex = $(':scope > .blk.extra', sec);
+    if (!ex) {
+      ex = el('div', 'blk extra', '<div class="bt">➕ Se avanza tempo, qui vicino</div><div class="xnone">Qui non ci sono tappe extra: se siete in anticipo godetevi il posto con calma, oppure passate alla tappa successiva.</div>');
+      var prev = $$(':scope > .blk.money, :scope > .blk.phrase, :scope > .blk.frodi', sec).pop() || pl || si;
+      sec.insertBefore(ex, prev.nextSibling);
+    }
+    var bt0 = $('.bt', ex); if (bt0) bt0.textContent = '➕ Se avanza tempo, qui vicino';
+    var fc = $(':scope > .fac', sec); if (fc) { var xn = $('.xnone', ex); if (xn) xn.remove(); ex.appendChild(fc); }
+    ex.classList.add('xbig');
   });
 
   /* curiosità, storie e attività extra: nella tappa solo il titolo, il resto in una finestra dal basso */
-  var POPK = { sc: '🤯 Curiosità', lc: '📖 La storia', xc: '➕ Se avanza tempo', facx: '🧭 Meta facoltativa', psc: '📸 Posa da provare', money: '💶 Cambio e bancomat qui vicino', frodi: '⚠️ Occhio alle fregature', phrase: '🗣️ Frasi utili' };
-  function kindOf(c) { var l = c.classList; return l.contains('facx') ? 'facx' : l.contains('psc') ? 'psc' : l.contains('money') ? 'money' : l.contains('frodi') ? 'frodi' : l.contains('phrase') ? 'phrase' : l.contains('sc') ? 'sc' : l.contains('lc') ? 'lc' : 'xc'; }
+  var POPK = { sc: '🤯 Curiosità', lc: '📖 La storia', xc: '➕ Se avanza tempo', facx: '🧭 Meta facoltativa', psc: '📸 Posa da provare', money: '💶 Cambio e bancomat qui vicino', frodi: '⚠️ Occhio alle fregature', phrase: '🗣️ Frasi utili', souv: '🛍️ Souvenir', rest: '🍴 Dove mangiare', food: '😋 Cosa assaggiare', juice: '🍊 Succhi freschi', opts: '🐟 Le opzioni per il pranzo' };
+  function kindOf(c) { var l = c.classList; return l.contains('facx') ? 'facx' : l.contains('psc') ? 'psc' : l.contains('money') ? 'money' : l.contains('frodi') ? 'frodi' : l.contains('phrase') ? 'phrase' : l.contains('souv') ? 'souv' : l.contains('rest') ? 'rest' : l.contains('food') ? 'food' : l.contains('juice') ? 'juice' : l.contains('opts') ? 'opts' : l.contains('sc') ? 'sc' : l.contains('lc') ? 'lc' : 'xc'; }
   var popSheet = el('div', 'wdrawer wpopd', '<div class="wd-in"><div class="wd-h"><b></b><button class="wd-x" aria-label="Chiudi">✕</button></div><div class="popb"></div></div>');
   document.body.appendChild(popSheet);
   var popCard = null, popHold = null;
@@ -488,6 +500,7 @@
     [/^Piazza Mansheya/, 'su piazza Mansheya e Santa Caterina']
   ];
   // sigla dei luoghi extra sulla mappa A3
+  var EAT = /Trianon|Mohamed Ahmed|Kadoura|Caff[eè]|Ristorante|Pasticceria/i;
   var XTAG = [[/Trianon/, 'X1'], [/Hotel Cecil/, 'X2'], [/Mohamed Ahmed/, 'R11'], [/Kavafis/, 'X3'], [/Opera/, 'X4'], [/greco-romano/, 'X5'], [/Kadoura/, 'R12'], [/Acquario/, 'X6'], [/Milite Ignoto/, 'X7']];
   function su(place) {
     place = (place || '').replace(/^📍\s*/, '').replace(/\s*\(.*$/, '').replace(/,.*$/, '').trim();
@@ -497,8 +510,11 @@
   $$('section.tappa').forEach(function (sec) {
     var n = { sc: 0, lc: 0, xc: 0 };
     var n2 = { psc: 0 };
-    $$('.sc, .lc, .xc, .psc, .blk.money, .blk.frodi, .blk.phrase', sec).forEach(function (c) {
+    // ristoranti, bar e ogni posto dove si mangia restano sempre aperti
+    $$('.sc, .lc, .xc, .psc, .blk.money, .blk.frodi, .blk.phrase, .blk.souv, .blk.food', sec).forEach(function (c) {
       if (c.closest('.hsample')) return;
+      if (c.classList.contains('souv')) { var sb = $('.bt', c); if (sb && /mangiare|Dolci/i.test(sb.textContent)) return; }
+      if (c.classList.contains('xc')) { var xb = $('.xh b', c), xn0 = xb ? xb.textContent : ''; if (EAT.test(xn0)) { for (var q0 = 0; q0 < XTAG.length; q0++) if (XTAG[q0][0].test(xn0)) { xb.insertAdjacentHTML('beforebegin', '<span class="xtag">' + XTAG[q0][1] + '</span>'); break; } return; } }
       var k = kindOf(c), lab, sub, ic;
       n[k]++;
       if (k === 'sc') { var m = $('.sm span', c), t = $('.sh b', c); lab = 'Curiosità ' + n.sc + ' ' + su(m && m.textContent); sub = t ? t.textContent : ''; ic = '🤯'; }
@@ -506,12 +522,21 @@
       else if (k === 'money') { var codes = $$('.mgrid > *', c).map(function (x) { var m = x.textContent.match(/\b[ABC]\d{1,2}\b/); return m ? m[0] : ''; }).filter(Boolean); lab = 'Cambio e bancomat qui vicino'; sub = (codes.length ? codes.join(' · ') + ' · ' : '') + 'tocca per la lista'; ic = '💶'; }
       else if (k === 'frodi') { var tt = $$('.fgrid > *', c).map(function (x) { var bb = $('b', x); return bb ? bb.textContent.trim() : ''; }).filter(Boolean); lab = 'Occhio alle fregature'; sub = tt.length ? tt.join(' · ') : 'tocca per leggere'; ic = '⚠️'; }
       else if (k === 'phrase') { var nf = $$('.fpg > *', c).length; lab = 'Frasi utili qui'; sub = (nf ? nf + ' frasi in arabo · ' : '') + 'tocca per leggerle'; ic = '🗣️'; }
+      else if (k === 'souv' || k === 'rest' || k === 'food' || k === 'juice' || k === 'opts') {
+        var bh = $('.bt', c), bl = bh ? bh.textContent.trim() : POPK[k];
+        ic = (bl.match(/^\S+/) || ['🛍️'])[0]; lab = bl.replace(/^\S+\s*/, '');
+        var cods = (c.textContent.match(/\b[RJ]\d{1,2}\b/g) || []).filter(function (v, i, a) { return a.indexOf(v) === i; });
+        var nms = $$('.rname', c).map(function (x) { return x.textContent.trim(); }).filter(Boolean);
+        sub = cods.length ? cods.join(' · ') : nms.slice(0, 3).join(' · ');
+        if (k === 'food') { var nf2 = $$('.cards > *', c).length; sub = nf2 ? nf2 + ' piatti con nome in arabo e prezzo · tocca per vederli' : ''; }
+        if (!sub) sub = 'tocca per aprire';
+      }
       else if (k === 'psc') { n2.psc++; var pt = $('.pst b', c), pp = $('.ppl', c); lab = 'Posa ' + n2.psc + ' · ' + (pt ? pt.textContent : ''); sub = (pp ? pp.textContent + ' · ' : '') + 'tocca per vedere la posa'; ic = '📸'; }
       else {
         var tx = $('.xh b', c), nm = tx ? tx.textContent : '', tg = '';
         for (var q = 0; q < XTAG.length; q++) if (XTAG[q][0].test(nm)) { tg = XTAG[q][1]; break; }
         if (tg && tx) tx.insertAdjacentHTML('beforebegin', '<span class="xtag">' + tg + '</span>');
-        lab = 'Extra ' + n.xc + ' · ' + nm; sub = tg ? 'sulla mappa A3: ' + tg + ' · se avanza tempo' : 'stesso edificio · se avanza tempo'; ic = tg || '➕';
+        lab = nm; sub = tg ? 'sulla mappa A3: ' + tg + ' · se avanza tempo' : 'stesso edificio · se avanza tempo'; ic = tg || '➕';
       }
       var d = el('div', 'mlab', '<span class="mli' + (/^[A-Z]\d/.test(ic) ? ' mcode' : '') + '">' + ic + '</span><span class="mtx"><b></b><small></small></span>');
       $('b', d).textContent = lab; $('small', d).textContent = sub;
