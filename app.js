@@ -109,7 +109,11 @@
   function short(id) { var t = title(id); return t.length > 22 ? t.slice(0, 21).trim() + '…' : t; }
   function setBnav(v) {
     var i = ORDER.indexOf(v.id);
-    document.body.classList.toggle('has-bnav', i >= 0);
+    var isTool = v.classList.contains('tool');
+    document.body.classList.toggle('has-bnav', i >= 0 || isTool);
+    if (isTool) { bnav.innerHTML = '<a class="bn-p" href="#home" aria-label="Torna all\'indice"><span class="bn-a">◀</span><span class="bn-t"><small>Inizio</small><span class="bn-x">Indice</span></span></a>' +
+        '<button class="bn-c" type="button" aria-label="Apri l\'elenco delle tappe"><b>☰</b><small>tappe</small></button>' +
+        '<a class="bn-n wtools-open" href="#" aria-label="Altri strumenti"><span class="bn-t"><small>Altri</small><span class="bn-x">🧰 Strumenti</span></span><span class="bn-a">▶</span></a>'; return; }
     if (i < 0) { bnav.innerHTML = ''; return; }
     var p = ORDER[i - 1], n = ORDER[i + 1];
     bnav.innerHTML =
@@ -119,7 +123,7 @@
       (n ? '<a class="bn-n" href="#' + n + '" aria-label="Tappa successiva: ' + title(n) + '"><span class="bn-t"><small>Poi</small><span class="bn-x">' + LABEL[n] + ' · ' + title(n) + '</span></span><span class="bn-a">▶</span></a>'
          : '<a class="bn-n" href="#sos" aria-label="Emergenze"><span class="bn-t"><small>Se serve</small><span class="bn-x">Emergenze</span></span><span class="bn-a">▶</span></a>');
   }
-  bnav.addEventListener('click', function (e) { if (e.target.closest('.bn-c')) { var m = document.querySelector('.wb-menu'); if (m) m.click(); } });
+  bnav.addEventListener('click', function (e) { if (e.target.closest('.bn-c')) { openStops(); } });
 
   var current = null;
   function viewOf(e) { while (e && e.parentElement !== wrap) e = e.parentElement; return e && e.classList.contains('view') ? e : null; }
@@ -130,6 +134,8 @@
     titleEl.textContent = v === home ? 'Alessandria · tappa per tappa' : ((v.classList.contains('tool') ? '🧰 ' : (LABEL[v.id] ? LABEL[v.id] + ' · ' : '')) + title(v.id));
     document.title = (v === home ? '' : title(v.id) + ' · ') + 'Alessandria tappa per tappa';
     setBnav(v);
+    if (typeof topDots !== 'undefined' && topDots) { var k = ORDER.indexOf(v.id); $$('.wdt', topDots).forEach(function (a, j) { a.classList.toggle('cur', j === k); a.classList.toggle('done', k >= 0 && j < k); if (j === k) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); }); }
+    if (typeof drawer !== 'undefined') $$('.wd-a', drawer).forEach(function (a) { var on = (a.getAttribute('data-id') || 'home') === (v === home ? 'home' : v.id); a.classList.toggle('cur', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   }
   function route() {
     var id = decodeURIComponent(location.hash.slice(1));
@@ -145,7 +151,6 @@
 
   /* ================= 3. barra in alto ================= */
   var bar = el('div', 'wbar',
-    '<button class="wb-menu" aria-label="Indice">☰</button>' +
     '<div class="wb-mid"><b class="wb-title">Alessandria · tappa per tappa</b><span class="wb-clock"></span></div>' +
     '<button class="wb-now" aria-label="Dove dovremmo essere adesso">📍 Adesso</button>' +
     '<button class="wb-tools" aria-label="Strumenti">🧰</button>');
@@ -153,8 +158,16 @@
   var prog = el('div', 'wprog'); bar.appendChild(prog);
   var titleEl = $('.wb-title', bar);
 
-  // indice a sinistra
-  var drawer = el('div', 'wdrawer', '<div class="wd-in"><div class="wd-h"><b>Indice della giornata</b><button class="wd-x" aria-label="Chiudi">✕</button></div>' +
+  // pallini delle tappe fissi in cima
+  var topDots = el('nav', 'wdots', ORDER.map(function (id) {
+    var r = $('#indice a.drow[href="#' + id + '"]'), c = r ? r.style.getPropertyValue('--c') : '', lab = LABEL[id], walk = lab === '🚶';
+    return '<a class="wdt' + (walk ? ' walk' : '') + (lab.length > 2 && !walk ? ' wide' : '') + '" data-id="' + id + '" href="#' + id + '" style="--c:' + (c || '#2b2140') + '" aria-label="' + (walk ? 'In cammino: ' : 'Tappa ' + lab + ': ') + title(id) + '">' + (walk ? '' : lab.replace('-', '·')) + '</a>';
+  }).join(''));
+  topDots.setAttribute('aria-label', 'Tappe della giornata');
+  document.body.appendChild(topDots);
+
+  // elenco delle tappe: foglio che sale dal basso
+  var drawer = el('div', 'wdrawer', '<div class="wd-in"><div class="wd-h"><b>Le tappe della giornata</b><button class="wd-x" aria-label="Chiudi">✕</button></div>' +
     '<a class="wd-a" href="#home">🏠 Inizio</a>' +
     ORDER.map(function (id) { var r = $('#indice a.drow[href="#' + id + '"]'), t = r && $('.dt', r), c = r ? r.style.getPropertyValue('--c') : '';
       return '<a class="wd-a" data-id="' + id + '" href="#' + id + '" style="--c:' + (c || '#2b2140') + '"><span class="wd-n">' + LABEL[id] + '</span><span><b>' + title(id) + '</b><small>' + (t ? t.textContent : '') + '</small></span></a>'; }).join('') +
@@ -164,7 +177,16 @@
     TOOLS.map(function (t) { return '<a class="wd-a" href="#' + t[0] + '"><span class="wd-n">' + t[1] + '</span><span><b>' + t[2] + '</b><small>' + t[3] + '</small></span></a>'; }).join('') + '</div>');
   document.body.appendChild(drawer); document.body.appendChild(tools);
   function closeAll() { drawer.classList.remove('open'); tools.classList.remove('open'); }
-  $('.wb-menu', bar).onclick = function () { var o = !drawer.classList.contains('open'); closeAll(); drawer.classList.toggle('open', o); };
+  function openStops() {
+    var o = !drawer.classList.contains('open'); closeAll(); drawer.classList.toggle('open', o);
+    if (o) { var a = $('.wd-a.cur', drawer) || $('.wd-a.now', drawer); var box = $('.wd-in', drawer); box.scrollTop = 0; if (a) box.scrollTop = Math.max(0, a.offsetTop - box.clientHeight / 2 + a.offsetHeight / 2); }
+  }
+  // trascinare il foglio verso il basso lo chiude
+  (function () { var box = $('.wd-in', drawer), y0 = null, dy = 0;
+    box.addEventListener('touchstart', function (e) { y0 = box.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+    box.addEventListener('touchmove', function (e) { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy > 0) { box.style.transition = 'none'; box.style.transform = 'translateY(' + dy + 'px)'; } }, { passive: true });
+    box.addEventListener('touchend', function () { box.style.transition = ''; box.style.transform = ''; if (y0 !== null && dy > 80) closeAll(); y0 = null; });
+  })();
   $('.wb-tools', bar).onclick = function () { var o = !tools.classList.contains('open'); closeAll(); tools.classList.toggle('open', o); };
   [drawer, tools].forEach(function (d) { d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('.wd-x')) closeAll(); }); });
 
@@ -215,7 +237,7 @@
     var st = stopAt(n.time); if (!st || st === 'dopo') return;
     var s = document.getElementById(st[0]);
     if (s) { s.classList.add('now'); var h = $('h2', s); if (h) h.insertAdjacentHTML('beforeend', '<span class="nowtag">ADESSO</span>'); }
-    $$('a[href="#' + st[0] + '"].drow, .wd-a[data-id="' + st[0] + '"]').forEach(function (r) { r.classList.add('now'); });
+    $$('a[href="#' + st[0] + '"].drow, .wd-a[data-id="' + st[0] + '"], .wdt[data-id="' + st[0] + '"]').forEach(function (r) { r.classList.add('now'); });
   }
 
   var toastEl = el('div', 'wtoast'); document.body.appendChild(toastEl);
