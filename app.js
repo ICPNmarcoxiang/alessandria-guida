@@ -188,7 +188,7 @@
 
   /* ================= 3. barra in alto ================= */
   var bar = el('div', 'wbar',
-    '<button class="wb-sem" aria-label="Semaforo del tempo"><i class="r"></i><i class="y"></i><i class="g"></i></button>' +
+    '<button class="wb-sem" aria-label="Semaforo del tempo"><i></i></button>' +
     '<div class="wb-mid"><b class="wb-title">Alessandria · tappa per tappa</b><span class="wb-clock"></span></div>' +
     '<button class="wb-now" aria-label="Dove dovremmo essere adesso">📍 Adesso</button>' +
     '<button class="wb-tools" aria-label="Strumenti">🧰</button>');
@@ -214,7 +214,7 @@
   var tools = el('div', 'wdrawer right', '<div class="wd-in"><div class="wd-h"><b>🧰 Strumenti</b><button class="wd-x" aria-label="Chiudi">✕</button></div>' +
     TOOLS.map(function (t) { return '<a class="wd-a" href="#' + t[0] + '"><span class="wd-n">' + t[1] + '</span><span><b>' + t[2] + '</b><small>' + t[3] + '</small></span></a>'; }).join('') + '</div>');
   document.body.appendChild(drawer); document.body.appendChild(tools);
-  function closeAll() { drawer.classList.remove('open'); tools.classList.remove('open'); }
+  function closeAll() { $$('.wdrawer.open').forEach(function (d) { d.classList.remove('open'); }); }
   function openStops() {
     var o = !drawer.classList.contains('open'); closeAll(); drawer.classList.toggle('open', o);
     if (o) { var a = $('.wd-a.cur', drawer) || $('.wd-a.now', drawer); var box = $('.wd-in', drawer); box.scrollTop = 0; if (a) box.scrollTop = Math.max(0, a.offsetTop - box.clientHeight / 2 + a.offsetHeight / 2); }
@@ -290,7 +290,7 @@
     var c = $('.clock', sec), h = $('.shead', sec); if (!c || !h) return;
     h.parentNode.insertBefore(c, h.nextSibling);
     var clh = $('.clh', c);
-    clh.insertAdjacentHTML('afterbegin', '<span class="sem" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>');
+    clh.insertAdjacentHTML('afterbegin', '<span class="sem" aria-hidden="true"><i></i></span>');
     clh.insertAdjacentHTML('afterend', '<div class="semnote"></div>');
   });
   function semMode() {
@@ -310,17 +310,32 @@
       note.innerHTML = !st ? '⚫ Il semaforo si accende il 24 dicembre, con l\'ora del Cairo.'
         : (md.m === 'live' ? 'Sono le <b>' + md.t + '</b> al Cairo: <b>' + SEMTXT[st] + '</b>.' : '<b>' + SEMTXT[st] + '</b> <small>(' + md.why + ')</small>');
     });
-    var cur = current && current.classList.contains('tappa') ? current.id : '';
-    var s = cur && md.m !== 'off' ? semOf(cur, md.t) : '';
+    var id = semTarget(md), s = id && md.m !== 'off' ? semOf(id, md.t) : '';
     semBtn.setAttribute('data-s', s);
     semBtn.setAttribute('aria-label', 'Semaforo del tempo: ' + (s ? SEMTXT[s].slice(3) : 'spento'));
+    if (semSheet.classList.contains('open')) fillSem();
+  }
+  // tappa di riferimento: quella aperta; altrimenti quella prevista dal programma a quest'ora
+  function semTarget(md) {
+    if (current && current.classList.contains('tappa') && SEM[current.id]) return current.id;
+    var st = stopAt(md.t); return st && st !== 'dopo' ? st[0] : (st === 'dopo' ? 'fine' : 't0');
+  }
+  var semSheet = el('div', 'wdrawer wsemd', '<div class="wd-in"><div class="wd-h"><b>⏱️ Semaforo del tempo</b><button class="wd-x" aria-label="Chiudi">✕</button></div><div class="semb"></div></div>');
+  document.body.appendChild(semSheet);
+  semSheet.addEventListener('click', function (e) { if (e.target === semSheet || e.target.closest('.wd-x')) semSheet.classList.remove('open'); });
+  function fillSem() {
+    var md = semMode(), id = semTarget(md), sec = document.getElementById(id), c = sec && $('.clock', sec);
+    var onPage = current && current.id === id;
+    $('.semb', semSheet).innerHTML = '<div class="semtit">' + (onPage ? '' : 'Tappa prevista a quest\'ora: ') + '<b>' + title(id) + '</b>' +
+      (onPage ? '' : ' <a class="semgo" href="#' + id + '">apri la tappa ›</a>') + '</div>';
+    if (!c) return;
+    var cl = c.cloneNode(true), h = $('.clh', cl);
+    [].slice.call(h.childNodes).forEach(function (n) { if (n.nodeType === 3 && /Semaforo/.test(n.textContent)) n.textContent = ' '; });
+    $('.semb', semSheet).appendChild(cl);
   }
   semBtn.onclick = function () {
-    closeAll();
-    var c = current && current.classList.contains('tappa') && $('.clock', current);
-    if (!c) { $('.wb-now', bar).click(); return; }
-    window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - 104, behavior: 'smooth' });
-    c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+    var o = !semSheet.classList.contains('open'); closeAll();
+    if (o) { fillSem(); semSheet.classList.add('open'); $('.wd-in', semSheet).scrollTop = 0; }
   };
 
   var toastEl = el('div', 'wtoast'); document.body.appendChild(toastEl);
