@@ -85,7 +85,7 @@
   var home = $('.cover', wrap); home.id = home.id || 'home';
   [].slice.call(wrap.children).forEach(function (c) { if (c.tagName === 'SECTION' || c === home) c.classList.add('view'); });
   var ORDER = PLAN.map(function (p) { return p[0]; }).filter(function (id) { return document.getElementById(id); });
-  function title(id) { var s = document.getElementById(id), h = s && $('h2', s); return h ? h.textContent.trim() : id; }
+  function title(id) { var s = document.getElementById(id), h = s && $('h2', s); return h ? h.textContent.trim().replace(/(\w)-(\w)/g, '$1\u2011$2') : id; }
 
   // tasti tappa precedente / successiva in fondo a ogni tappa
   ORDER.forEach(function (id, i) {
@@ -102,6 +102,25 @@
   var idx = $('#indice');
   if (idx) idx.insertAdjacentHTML('afterend', '<div class="htools"><b>🧰 Strumenti</b><div>' + TOOLS.map(function (t) { return '<a href="#' + t[0] + '">' + t[1] + ' ' + t[2] + '</a>'; }).join('') + '</div></div>');
 
+  /* barra in basso (zona del pollice): tappa precedente, posizione, tappa successiva */
+  var bnav = el('nav', 'wbnav', '');
+  bnav.setAttribute('aria-label', 'Tappe');
+  document.body.appendChild(bnav);
+  function short(id) { var t = title(id); return t.length > 22 ? t.slice(0, 21).trim() + '…' : t; }
+  function setBnav(v) {
+    var i = ORDER.indexOf(v.id);
+    document.body.classList.toggle('has-bnav', i >= 0);
+    if (i < 0) { bnav.innerHTML = ''; return; }
+    var p = ORDER[i - 1], n = ORDER[i + 1];
+    bnav.innerHTML =
+      (p ? '<a class="bn-p" href="#' + p + '" aria-label="Tappa precedente: ' + title(p) + '"><span class="bn-a">◀</span><span class="bn-t"><small>Prima</small><span class="bn-x">' + LABEL[p] + ' · ' + title(p) + '</span></span></a>'
+         : '<a class="bn-p" href="#home" aria-label="Torna all\'indice"><span class="bn-a">◀</span><span class="bn-t"><small>Inizio</small><span class="bn-x">Indice</span></span></a>') +
+      '<button class="bn-c" type="button" aria-label="Apri l\'elenco delle tappe"><b>☰</b><small>tappe</small></button>' +
+      (n ? '<a class="bn-n" href="#' + n + '" aria-label="Tappa successiva: ' + title(n) + '"><span class="bn-t"><small>Poi</small><span class="bn-x">' + LABEL[n] + ' · ' + title(n) + '</span></span><span class="bn-a">▶</span></a>'
+         : '<a class="bn-n" href="#sos" aria-label="Emergenze"><span class="bn-t"><small>Se serve</small><span class="bn-x">Emergenze</span></span><span class="bn-a">▶</span></a>');
+  }
+  bnav.addEventListener('click', function (e) { if (e.target.closest('.bn-c')) { var m = document.querySelector('.wb-menu'); if (m) m.click(); } });
+
   var current = null;
   function viewOf(e) { while (e && e.parentElement !== wrap) e = e.parentElement; return e && e.classList.contains('view') ? e : null; }
   function show(v) {
@@ -110,6 +129,7 @@
     v.classList.add('on'); current = v;
     titleEl.textContent = v === home ? 'Alessandria · tappa per tappa' : ((v.classList.contains('tool') ? '🧰 ' : (LABEL[v.id] ? LABEL[v.id] + ' · ' : '')) + title(v.id));
     document.title = (v === home ? '' : title(v.id) + ' · ') + 'Alessandria tappa per tappa';
+    setBnav(v);
   }
   function route() {
     var id = decodeURIComponent(location.hash.slice(1));
@@ -210,6 +230,72 @@
     toast((today ? 'Adesso (' + n.time + ' al Cairo)' : 'Il 24 dicembre alle ' + n.time + ' (ora del Cairo)') + ' dovreste essere qui: <b>' + st[3] + '</b> (' + st[1] + '–' + st[2] + ').');
     go(st[0]);
   };
+
+
+  /* ================= 7. ritocchi per il telefono ================= */
+  // tabelle larghe → schede impilate (etichette prese dall'intestazione)
+  $$('.wrap table').forEach(function (t) {
+    if (t.closest('.xconv') || t.classList.contains('xc-t')) return;
+    var ths = $$('thead th', t).map(function (th) { return th.textContent.trim(); });
+    if (ths.length < 3) return;
+    t.classList.add('stack');
+    $$('tbody tr', t).forEach(function (tr) { $$('td', tr).forEach(function (td, i) {
+      if (ths[i]) td.setAttribute('data-label', ths[i]);
+      if (/[؀-ۿ]/.test(td.textContent) && !/[A-Za-z]/.test(td.textContent)) { td.setAttribute('dir', 'rtl'); td.classList.add('tdar'); }
+    }); });
+  });
+  // numeri di emergenza: si chiamano con un tocco
+  function telify(node) {
+    var re = /(\+\d{1,3}(?:[  ]?\d{1,4}){2,5}|\b1\d{2,4}\b)/g;
+    var w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), list = [], n;
+    while ((n = w.nextNode())) { re.lastIndex = 0; if (re.test(n.nodeValue) && !n.parentElement.closest('a')) list.push(n); }
+    list.forEach(function (tn) {
+      var f = document.createDocumentFragment(), last = 0, txt = tn.nodeValue, m; re.lastIndex = 0;
+      while ((m = re.exec(txt))) {
+        f.appendChild(document.createTextNode(txt.slice(last, m.index)));
+        var a = document.createElement('a'); a.className = 'tel'; a.href = 'tel:' + m[0].replace(/[^\d+]/g, ''); a.textContent = '📞 ' + m[0]; f.appendChild(a);
+        last = m.index + m[0].length;
+      }
+      f.appendChild(document.createTextNode(txt.slice(last))); tn.parentNode.replaceChild(f, tn);
+    });
+  }
+  var sosSec = document.getElementById('sos');
+  if (sosSec) $$('table td:nth-child(2)', sosSec).forEach(telify);
+  $$('.sosrow > div').forEach(function (d) {
+    var b = $('b', d); if (!b) return;
+    var a = document.createElement('a'); a.className = 'sosa'; a.href = 'tel:' + b.textContent.replace(/[^\d+]/g, '');
+    a.setAttribute('aria-label', 'Chiama ' + d.textContent.trim());
+    while (d.firstChild) a.appendChild(d.firstChild); d.appendChild(a);
+  });
+  // righe "da annotare": un campo che resta salvato sul telefono
+  var NK = 'alex26:note', notes = {};
+  try { notes = JSON.parse(localStorage.getItem(NK) || '{}'); } catch (e) {}
+  $$('.wrap li').forEach(function (li, i) {
+    if (!/_{6,}/.test(li.textContent)) return;
+    li.innerHTML = li.innerHTML.replace(/:?\s*_{6,}/, '');
+    var inp = document.createElement('input'); inp.className = 'wnote'; inp.type = 'text'; inp.placeholder = 'scrivi qui…';
+    var k = 'n' + i; inp.value = notes[k] || ''; inp.setAttribute('aria-label', li.textContent.trim());
+    inp.addEventListener('input', function () { notes[k] = inp.value; try { localStorage.setItem(NK, JSON.stringify(notes)); } catch (e) {} });
+    li.appendChild(inp);
+  });
+  // mappe: un tocco apre l'immagine intera (si ingrandisce con due dita)
+  $$('.zmap img, .mappanel img').forEach(function (im) {
+    var z = im.closest('.zmap, .mappanel'); if (!z || z.closest('.hzoom')) return;
+    z.classList.add('zoomable'); z.setAttribute('role', 'button'); z.setAttribute('aria-label', 'Apri la mappa a tutto schermo');
+    z.addEventListener('click', function () { window.open(im.currentSrc || im.src, '_blank'); });
+  });
+  // pallini della giornata: diventano link alle tappe; nella pagina finale si accende la nave
+  $$('section.tappa .prog').forEach(function (pg) {
+    var sec = pg.closest('section');
+    $$('.pd', pg).forEach(function (d) {
+      var t = d.textContent.trim(), id = t === '3' || t === '4' ? 't3' : 't' + t;
+      if (!document.getElementById(id)) return;
+      var a = document.createElement('a'); a.className = d.className; a.style.cssText = d.style.cssText; a.href = '#' + id; a.textContent = t;
+      a.setAttribute('aria-label', 'Vai alla tappa ' + t); if (d.classList.contains('on')) a.setAttribute('aria-current', 'step');
+      d.parentNode.replaceChild(a, d);
+    });
+    if (sec && sec.id === 'fine') { $$('.pd.on', pg).forEach(function (d) { d.classList.remove('on'); d.classList.add('done'); }); var ship = $$('.pl', pg).pop(); if (ship) ship.classList.add('shipon'); }
+  });
 
   /* ================= 6. quiz, storie, liste ================= */
   $$('.sq, .qz').forEach(function (q) { q.setAttribute('role', 'button'); q.addEventListener('click', function () { q.classList.toggle('open'); }); });
