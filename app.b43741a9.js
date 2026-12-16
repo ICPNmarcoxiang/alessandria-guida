@@ -1167,7 +1167,7 @@
       '<p class="wvig-tr"><i>ʿīd milād magīd · ahlan bīkum fil-Iskandariyya</i><br>Buon Natale · Benvenuti ad Alessandria</p>' +
       '<p>Oggi la Vigilia la passiamo sulla costa dove Alessandro Magno disegnò una città con la farina: catacombe, la nuova Biblioteca, caffè alla turca, il tramonto dal forte di Qaitbay. Buona visita, e godetevi ogni tappa!</p>' +
       '<p class="wvig-r">🛳️ Ricordate: <b>a bordo entro le 19:00</b>.</p>' +
-      '<div class="wvig-f">Eli e Mishmish 🐾</div>' +
+      '<div class="wvig-f">Marco e Mishmish 🐾</div>' +
       '<div class="wvig-b"><button type="button" class="wvig-go">🚢 Si parte: tappa 0</button><button type="button" class="wvig-x">Chiudi</button></div></div>');
     document.body.appendChild(v);
     requestAnimationFrame(function () { v.classList.add('open'); });
