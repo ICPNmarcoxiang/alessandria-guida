@@ -467,23 +467,27 @@
     var bt0 = $('.bt', ex); if (bt0) bt0.textContent = '➕ Se avanza tempo, qui vicino';
     var fc = $(':scope > .fac', sec); if (fc) { var xn = $('.xnone', ex); if (xn) xn.remove(); ex.appendChild(fc); }
     ex.classList.add('xbig');
+    // curiosità e storie subito dopo bancomat, frasi e fregature; "Se avanza tempo" in fondo
+    var at = $(':scope > .attach', sec);
+    if (at) { var pv = $$(':scope > .blk.money, :scope > .blk.phrase, :scope > .blk.frodi', sec).pop() || pl || si; sec.insertBefore(at, pv.nextSibling); }
+    var vn = $(':scope > .vnav', sec); sec.insertBefore(ex, vn || null);
   });
 
   /* curiosità, storie e attività extra: nella tappa solo il titolo, il resto in una finestra dal basso */
   var POPK = { sc: '🤯 Curiosità', lc: '📖 La storia', xc: '➕ Se avanza tempo', facx: '🧭 Meta facoltativa', psc: '📸 Posa da provare', money: '💶 Cambio e bancomat qui vicino', frodi: '⚠️ Occhio alle fregature', phrase: '🗣️ Frasi utili', souv: '🛍️ Souvenir', rest: '🍴 Dove mangiare', food: '😋 Cosa assaggiare', juice: '🍊 Succhi freschi', opts: '🐟 Le opzioni per il pranzo' };
-  function kindOf(c) { var l = c.classList; return l.contains('facx') ? 'facx' : l.contains('psc') ? 'psc' : l.contains('money') ? 'money' : l.contains('frodi') ? 'frodi' : l.contains('phrase') ? 'phrase' : l.contains('souv') ? 'souv' : l.contains('rest') ? 'rest' : l.contains('food') ? 'food' : l.contains('juice') ? 'juice' : l.contains('opts') ? 'opts' : l.contains('sc') ? 'sc' : l.contains('lc') ? 'lc' : 'xc'; }
+  function kindOf(c) { var l = c.classList; return l.contains('facx') ? 'facx' : l.contains('psc') ? 'psc' : l.contains('money') ? 'money' : l.contains('frodi') ? 'frodi' : l.contains('phrase') ? 'phrase' : l.contains('souv') ? 'souv' : l.contains('rest') ? 'rest' : l.contains('food') ? 'food' : l.contains('juice') ? 'juice' : l.contains('opts') ? 'opts' : l.contains('sc') || l.contains('bc') ? 'sc' : l.contains('lc') ? 'lc' : 'xc'; }
   var popSheet = el('div', 'wdrawer wpopd', '<div class="wd-in"><div class="wd-h"><b></b><button class="wd-x" aria-label="Chiudi">✕</button></div><div class="popb"></div></div>');
   document.body.appendChild(popSheet);
   var popCard = null, popHold = null;
   function popClose() {
-    if (popCard) { $$('.inpop', popCard).forEach(function (x) { x.classList.remove('inpop', 'open'); x.classList.add('mini'); }); popCard.classList.add('mini'); popCard.classList.remove('open'); popHold.parentNode.replaceChild(popCard, popHold); popCard = popHold = null; }
+    if (popCard) { $$('.inpop', popCard).forEach(function (x) { x.classList.remove('inpop', 'open'); x.classList.add('cmini'); }); popCard.classList.add('cmini'); popCard.classList.remove('open'); popHold.parentNode.replaceChild(popCard, popHold); popCard = popHold = null; }
     popSheet.classList.remove('open');
   }
   function popOpen(card) {
     popClose(); closeAll(); if (typeof semSheet !== 'undefined') semSheet.classList.remove('open');
     popHold = card.cloneNode(true); card.parentNode.replaceChild(popHold, card);
-    card.classList.remove('mini'); if (card.classList.contains('lc')) card.classList.add('open');
-    $$('.mini', card).forEach(function (x) { x.classList.remove('mini'); x.classList.add('inpop'); if (x.classList.contains('lc')) x.classList.add('open'); });
+    card.classList.remove('cmini'); if (card.classList.contains('lc')) card.classList.add('open');
+    $$('.cmini', card).forEach(function (x) { x.classList.remove('cmini'); x.classList.add('inpop'); if (x.classList.contains('lc')) x.classList.add('open'); });
     var k = kindOf(card);
     $('.wd-h b', popSheet).textContent = POPK[k];
     var body = $('.popb', popSheet); body.innerHTML = ''; var wr = el('div', 'popw ' + (popHold.parentNode.tagName === 'SECTION' ? '' : popHold.parentNode.className), ''); wr.appendChild(card); body.appendChild(wr);
@@ -511,13 +515,14 @@
     var n = { sc: 0, lc: 0, xc: 0 };
     var n2 = { psc: 0 };
     // ristoranti, bar e ogni posto dove si mangia restano sempre aperti
-    $$('.sc, .lc, .xc, .psc, .blk.money, .blk.frodi, .blk.phrase, .blk.souv, .blk.food', sec).forEach(function (c) {
+    $$('.sc, .bwrap .bc, .lc, .xc, .psc, .blk.money, .blk.frodi, .blk.phrase, .blk.souv, .blk.food', sec).forEach(function (c) {
       if (c.closest('.hsample')) return;
       if (c.classList.contains('souv')) { var sb = $('.bt', c); if (sb && /mangiare|Dolci/i.test(sb.textContent)) return; }
       if (c.classList.contains('xc')) { var xb = $('.xh b', c), xn0 = xb ? xb.textContent : ''; if (EAT.test(xn0)) { for (var q0 = 0; q0 < XTAG.length; q0++) if (XTAG[q0][0].test(xn0)) { xb.insertAdjacentHTML('beforebegin', '<span class="xtag">' + XTAG[q0][1] + '</span>'); break; } return; } }
       var k = kindOf(c), lab, sub, ic;
       n[k]++;
-      if (k === 'sc') { var m = $('.sm span', c), t = $('.sh b', c); lab = 'Curiosità ' + n.sc + ' ' + su(m && m.textContent); sub = t ? t.textContent : ''; ic = '🤯'; }
+      if (k === 'sc' && c.classList.contains('bc')) { var bb2 = $('b', c); lab = 'Curiosità ' + n.sc + ' a tavola'; sub = bb2 ? bb2.textContent : ''; ic = '🤯'; }
+      else if (k === 'sc') { var m = $('.sm span', c), t = $('.sh b', c); lab = 'Curiosità ' + n.sc + ' ' + su(m && m.textContent); sub = t ? t.textContent : ''; ic = '🤯'; }
       else if (k === 'lc') { var pl = $('.lh div span', c), tl = $('.lh b', c); lab = 'La storia lunga ' + su(pl && pl.textContent); sub = tl ? tl.textContent.replace(/^📖\s*/, '') : ''; ic = '📖'; }
       else if (k === 'money') { var codes = $$('.mgrid > *', c).map(function (x) { var m = x.textContent.match(/\b[ABC]\d{1,2}\b/); return m ? m[0] : ''; }).filter(Boolean); lab = 'Cambio e bancomat qui vicino'; sub = (codes.length ? codes.join(' · ') + ' · ' : '') + 'tocca per la lista'; ic = '💶'; }
       else if (k === 'frodi') { var tt = $$('.fgrid > *', c).map(function (x) { var bb = $('b', x); return bb ? bb.textContent.trim() : ''; }).filter(Boolean); lab = 'Occhio alle fregature'; sub = tt.length ? tt.join(' · ') : 'tocca per leggere'; ic = '⚠️'; }
@@ -541,7 +546,7 @@
       var d = el('div', 'mlab', '<span class="mli' + (/^[A-Z]\d/.test(ic) ? ' mcode' : '') + '">' + ic + '</span><span class="mtx"><b></b><small></small></span>');
       $('b', d).textContent = lab; $('small', d).textContent = sub;
       c.insertBefore(d, c.firstChild);
-      c.classList.add('mini', 'm-' + k); c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('aria-label', lab);
+      c.classList.add('cmini', 'm-' + k); c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('aria-label', lab);
     });
   });
   // mete facoltative (F1, F4, F5–F7): solo la fascia arancione
@@ -551,13 +556,13 @@
       if (ch.classList.contains('plc')) { cur = el('div', 'facx', ''); f.insertBefore(cur, ch); }
       if (cur) cur.appendChild(ch);
     });
-    $$('.facx', f).forEach(function (x) { var h = $('h4', x); x.classList.add('mini'); x.setAttribute('role', 'button'); x.setAttribute('tabindex', '0'); if (h) x.setAttribute('aria-label', h.textContent); });
+    $$('.facx', f).forEach(function (x) { var h = $('h4', x); x.classList.add('cmini'); x.setAttribute('role', 'button'); x.setAttribute('tabindex', '0'); if (h) x.setAttribute('aria-label', h.textContent); });
   });
   document.addEventListener('click', function (e) {
-    var c = e.target.closest('.mini'); if (!c || !c.closest('section.tappa')) return;
+    var c = e.target.closest('.cmini'); if (!c || !c.closest('section.tappa')) return;
     e.preventDefault(); e.stopPropagation(); popOpen(c);
   }, true);
-  document.addEventListener('keydown', function (e) { var c = e.target.closest && e.target.closest('.mini'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); popOpen(c); } });
+  document.addEventListener('keydown', function (e) { var c = e.target.closest && e.target.closest('.cmini'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); popOpen(c); } });
   popSheet.addEventListener('click', function (e) { if (e.target === popSheet || e.target.closest('.wd-x')) popClose(); });
   window.addEventListener('hashchange', popClose);
   var done = store.get('done') || {};
