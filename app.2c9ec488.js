@@ -144,21 +144,22 @@
   ].filter(function (t) { return document.getElementById(t[0]); });
 
   /* ================= 2. pagine: home, tappe, strumenti ================= */
-  var home = $('.cover', wrap); home.id = home.id || 'home';
-  [].slice.call(wrap.children).forEach(function (c) { if (c.tagName === 'SECTION' || c === home) c.classList.add('view'); });
+  var cover = $('.cover', wrap); cover.id = cover.id || 'giornata';
+  var home = el('main', 'wdash view', ''); home.id = 'home'; home.setAttribute('aria-label', 'Oggi ad Alessandria'); document.body.appendChild(home);
+  [].slice.call(wrap.children).forEach(function (c) { if (c.tagName === 'SECTION' || c === cover) c.classList.add('view'); });
   var ORDER = PLAN.map(function (p) { return p[0]; }).filter(function (id) { return document.getElementById(id); });
-  function title(id) { var s = document.getElementById(id), h = s && $('h2', s); return h ? h.textContent.trim().replace(/(\w)-(\w)/g, '$1\u2011$2') : id; }
+  function title(id) { var s = document.getElementById(id), h = s && $('h2', s); return h ? h.textContent.replace(/ADESSO\s*$/, '').trim().replace(/(\w)-(\w)/g, '$1\u2011$2') : id; }
 
   // tasti tappa precedente / successiva in fondo a ogni tappa
   ORDER.forEach(function (id, i) {
     var p = ORDER[i - 1], n = ORDER[i + 1];
     var nav = el('nav', 'vnav',
-      (p ? '<a class="vp" href="#' + p + '"><small>◀ Prima</small><b>' + LABEL[p] + ' · ' + title(p) + '</b></a>' : '<a class="vp" href="#home"><small>◀ Inizio</small><b>Indice della giornata</b></a>') +
+      (p ? '<a class="vp" href="#' + p + '"><small>◀ Prima</small><b>' + LABEL[p] + ' · ' + title(p) + '</b></a>' : '<a class="vp" href="#indice"><small>◀ Indice</small><b>Indice della giornata</b></a>') +
       (n ? '<a class="vn" href="#' + n + '"><small>Poi ▶</small><b>' + LABEL[n] + ' · ' + title(n) + '</b></a>' : '<a class="vn" href="#sos"><small>Se serve ▶</small><b>Emergenze</b></a>'));
     document.getElementById(id).appendChild(nav);
   });
   // in fondo agli strumenti: torna indietro
-  $$('section.tool').forEach(function (s) { s.appendChild(el('nav', 'vnav', '<a class="vp" href="#home"><small>◀ Inizio</small><b>Indice della giornata</b></a><a class="vn wtools-open" href="#"><small>🧰</small><b>Altri strumenti</b></a>')); });
+  $$('section.tool').forEach(function (s) { s.appendChild(el('nav', 'vnav', '<a class="vp" href="#indice"><small>◀ Indice</small><b>Indice della giornata</b></a><a class="vn wtools-open" href="#"><small>🧰</small><b>Altri strumenti</b></a>')); });
 
   // in home: rimando agli strumenti
   var idx = $('#indice');
@@ -185,18 +186,19 @@
     var i = ORDER.indexOf(v.id);
     var isTool = v.classList.contains('tool');
     document.body.classList.toggle('has-bnav', true);
-    if (v === home) { var f = ORDER[0];
+    if (v === home || v === cover) { var f = ORDER[0], dbn = v === home ? dashBn() : null;
       bnav.innerHTML = '<a class="bn-p wtools-open" href="#" aria-label="Apri gli strumenti"><span class="bn-a">🧰</span><span class="bn-t"><small>Utili</small><span class="bn-x">Strumenti</span></span></a>' +
         '<button class="bn-c" type="button" aria-label="Apri l\'elenco delle tappe"><b>☰</b><small>tappe</small></button>' +
-        '<a class="bn-n" href="#' + f + '" aria-label="Prima tappa: ' + title(f) + '"><span class="bn-t"><small>Si parte</small><span class="bn-x">' + LABEL[f] + ' · ' + title(f) + '</span></span><span class="bn-a">▶</span></a>'; return; }
-    if (isTool) { bnav.innerHTML = '<a class="bn-p" href="#home" aria-label="Torna all\'indice"><span class="bn-a">◀</span><span class="bn-t"><small>Inizio</small><span class="bn-x">Indice</span></span></a>' +
+        (dbn ? '<a class="bn-n" href="#' + dbn[1] + '" aria-label="' + dbn[0] + ': ' + title(dbn[1]) + '"><span class="bn-t"><small>' + dbn[0] + '</small><span class="bn-x">' + (LABEL[dbn[1]] && LABEL[dbn[1]] !== '🚢' ? LABEL[dbn[1]] + ' · ' : '') + title(dbn[1]) + '</span></span><span class="bn-a">▶</span></a>'
+        : '<a class="bn-n" href="#' + f + '" aria-label="Prima tappa: ' + title(f) + '"><span class="bn-t"><small>Si parte</small><span class="bn-x">' + LABEL[f] + ' · ' + title(f) + '</span></span><span class="bn-a">▶</span></a>'); dashFit(); return; }
+    if (isTool) { bnav.innerHTML = '<a class="bn-p" href="#home" aria-label="Torna all\'inizio"><span class="bn-a">◀</span><span class="bn-t"><small>Torna</small><span class="bn-x">🏠 Inizio</span></span></a>' +
         '<button class="bn-c" type="button" aria-label="Apri l\'elenco delle tappe"><b>☰</b><small>tappe</small></button>' +
         '<a class="bn-n wtools-open" href="#" aria-label="Altri strumenti"><span class="bn-t"><small>Altri</small><span class="bn-x">🧰 Strumenti</span></span><span class="bn-a">▶</span></a>'; return; }
     if (i < 0) { document.body.classList.remove('has-bnav'); bnav.innerHTML = ''; return; }
     var p = ORDER[i - 1], n = ORDER[i + 1];
     bnav.innerHTML =
       (p ? '<a class="bn-p" href="#' + p + '" aria-label="Tappa precedente: ' + title(p) + '"><span class="bn-a">◀</span><span class="bn-t"><small>Prima</small><span class="bn-x">' + LABEL[p] + ' · ' + title(p) + '</span></span></a>'
-         : '<a class="bn-p" href="#home" aria-label="Torna all\'indice"><span class="bn-a">◀</span><span class="bn-t"><small>Inizio</small><span class="bn-x">Indice</span></span></a>') +
+         : '<a class="bn-p" href="#home" aria-label="Torna all\'inizio"><span class="bn-a">◀</span><span class="bn-t"><small>Torna</small><span class="bn-x">🏠 Inizio</span></span></a>') +
       '<button class="bn-c" type="button" aria-label="Apri l\'elenco delle tappe"><b>☰</b><small>tappe</small></button>' +
       (n ? '<a class="bn-n" href="#' + n + '" aria-label="Tappa successiva: ' + title(n) + '"><span class="bn-t"><small>Poi</small><span class="bn-x">' + LABEL[n] + ' · ' + title(n) + '</span></span><span class="bn-a">▶</span></a>'
          : '<a class="bn-n" href="#sos" aria-label="Emergenze"><span class="bn-t"><small>Se serve</small><span class="bn-x">Emergenze</span></span><span class="bn-a">▶</span></a>');
@@ -209,8 +211,10 @@
     if (current === v) return;
     if (current) current.classList.remove('on');
     v.classList.add('on'); current = v;
-    titleEl.textContent = v === home ? 'Alessandria · tappa per tappa' : ((v.classList.contains('tool') ? '🧰 ' : (LABEL[v.id] ? LABEL[v.id] + ' · ' : '')) + title(v.id));
-    document.title = (v === home ? '' : title(v.id) + ' · ') + 'Alessandria tappa per tappa';
+    document.documentElement.classList.toggle('dashmode', v === home);
+    if (v === home) renderDash();
+    titleEl.textContent = v === home ? 'Alessandria · tappa per tappa' : v === cover ? 'Indice della giornata' : ((v.classList.contains('tool') ? '🧰 ' : (LABEL[v.id] ? LABEL[v.id] + ' · ' : '')) + title(v.id));
+    document.title = (v === home ? '' : v === cover ? 'Indice · ' : title(v.id) + ' · ') + 'Alessandria tappa per tappa';
     setBnav(v);
     if (typeof topDots !== 'undefined' && topDots) { var k = ORDER.indexOf(v.id); var hi = $('.wdi', topDots); if (hi) { hi.classList.toggle('cur', v === home); if (v === home) hi.setAttribute('aria-current', 'page'); else hi.removeAttribute('aria-current'); } $$('.wdt', topDots).forEach(function (a, j) { a.classList.toggle('cur', j === k); a.classList.toggle('done', k >= 0 && j < k); if (j === k) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); }); }
     if (typeof drawer !== 'undefined') $$('.wd-a', drawer).forEach(function (a) { var on = (a.getAttribute('data-id') || 'home') === (v === home ? 'home' : v.id); a.classList.toggle('cur', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -248,7 +252,7 @@
 
   // elenco delle tappe: foglio che sale dal basso
   var drawer = el('div', 'wdrawer', '<div class="wd-in"><div class="wd-h"><b>Le tappe della giornata</b><button class="wd-x" aria-label="Chiudi">✕</button></div>' +
-    '<a class="wd-a" href="#home">🏠 Inizio</a>' +
+    '<a class="wd-a" href="#home">🏠 Inizio</a><a class="wd-a" data-id="giornata" href="#indice">☰ Indice, percorso e strumenti</a>' +
     ORDER.map(function (id) { var r = $('#indice a.drow[href="#' + id + '"]'), t = r && $('.dt', r), c = r ? r.style.getPropertyValue('--c') : '';
       return '<a class="wd-a" data-id="' + id + '" href="#' + id + '" style="--c:' + (c || '#2b2140') + '"><span class="wd-n">' + LABEL[id] + '</span><span><b>' + title(id) + '</b><small>' + (t ? t.textContent : '') + '</small></span></a>'; }).join('') +
     '</div>');
@@ -1210,6 +1214,100 @@
   setInterval(function () { if (!document.hidden) wvigCheck(); }, 20000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) wvigCheck(); });
   window.addEventListener('pageshow', wvigCheck); window.addEventListener('focus', wvigCheck);
+
+
+  /* ================= cruscotto: la home di oggi, tutta in uno schermo ================= */
+  var DT = { '0': ['08:30', '08:40'], '1': ['09:00', '10:00'], '2': ['10:30', '12:00'], '3': ['12:30', '12:45'], '4': ['12:45', '13:00'], '5': ['13:00', '13:20'],
+    '6': ['13:40', '14:00'], '7': ['14:00', '15:00'], '8': ['15:20', '16:30'], '9': ['16:30', '17:20'], '10': ['17:35', '18:30'] };
+  var DSEQ = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'fine'];
+  function dPage(k) { return k === 'fine' ? 'fine' : (k === '3' || k === '4') ? 't3' : 't' + k; }
+  function dName(k) { return k === '3' ? 'Caffè egiziano' : k === '4' ? 'Kebda' : title(dPage(k)); }
+  function dMin(t) { var a = t.split(':'); return +a[0] * 60 + +a[1]; }
+  function dDur(m) { m = Math.max(0, Math.round(m)); var h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min'; }
+  function dMas(k) { var i = $('img[src*="mascot_s_' + k + '_"]'); return i ? i.getAttribute('src') : ''; }
+  function dNow() { var q = (location.search.match(/[?&]ora=(\d\d:\d\d)/) || [])[1]; return q ? { date: DAY, time: q, prova: 1 } : cairoNow(); }
+  function dLeg(a, b) { var L = MAPX.legs || {}, l = L[a + '-' + (b === 'fine' ? '0' : b)]; if (!l) return '';
+    return (l.m === 'car' ? '🚕 Uber ' : '🚶 a piedi ') + l.min + ' · ' + l.km + (l.m === 'car' && MAPX.ubp ? ' · ' + MAPX.ubp(l.id).split(' ≈')[0] : ''); }
+  function dState() {
+    var n = dNow(), t = n.time, x = dMin(t);
+    if (n.date < DAY) return { k: 'pre', n: n };
+    if (n.date > DAY) return { k: 'post', n: n };
+    if (t < '08:30') return { k: 'alba', n: n, x: x };
+    if (t >= '19:00') return { k: 'sera', n: n, x: x };
+    var TL = MAPX.TL || [], sg = null;
+    for (var i = 0; i < TL.length; i++) if (x >= dMin(TL[i][0]) && x < dMin(TL[i][1])) { sg = TL[i]; break; }
+    return { k: 'day', n: n, x: x, sg: sg || ['18:50', '24:00', '0'] };
+  }
+  // per la barra in basso: [etichetta, pagina]
+  function dashBn() {
+    var st = dState();
+    if (st.k === 'pre' || st.k === 'post') return null;
+    if (st.k === 'alba') return ['Si parte alle 08:30', 't0'];
+    if (st.k === 'sera') return ['A bordo', 'fine'];
+    var k = st.sg[2], dest = k.indexOf('-') > 0 ? k.split('-')[1] : k;
+    if (dest === '0' && st.x >= dMin('18:30')) dest = 'fine';
+    return [k.indexOf('-') > 0 ? 'In arrivo' : 'Siete qui', dPage(dest)];
+  }
+  function renderDash() {
+    var st = dState(), x = st.x, day = st.k === 'day', h = '';
+    var now = { lab: '', h: '', line: '', chip: '', page: 't0', mas: 'indica', pct: -1, mid: '' }, nx = null, ship = null;
+    var TILES_DAY = [['mappa', '🗺️', 'Mappa', 'dove siamo, anche offline'], ['cambio', '💱', 'Cambio', '1 € = ' + RATE + ' EGP'], ['uber', '🚕', 'Uber', 'prezzi giusti e frasi'], ['frasi', '🗣️', 'Frasi', 'arabo per taxi e bar']];
+    var TILES_PRE = [['meteo', '🌤️', 'Meteo', 'cosa indossare'], ['zaino', '🎒', 'Zaino', 'documenti e contanti'], ['nave', '🚢', 'Nave', 'orari e punto d\'incontro'], ['mappa', '🗺️', 'Mappa', 'tutte le tappe']];
+    var tiles = TILES_DAY;
+    if (st.k === 'pre') {
+      var dd = Math.round((Date.parse(DAY) - Date.parse(st.n.date)) / 864e5);
+      now = { lab: 'Il giorno di Alessandria', h: 'Giovedì 24 dicembre', line: 'tra <b>' + dd + (dd === 1 ? ' giorno' : ' giorni') + '</b> · sbarco alle 08:30', chip: '<span class="dc-o">⚪ Il 24 qui compare la tappa del momento</span>', page: 'indice', mas: 'valigia', pct: 0, mid: '11 tappe' };
+      nx = { sm: 'Si comincia il 24, alle 08:30', b: '0 · ' + dName('0'), d: 'poi in Uber alle Catacombe', page: 't0', ic: '🚢' };
+      ship = { sm: 'Nave in porto 08:00–22:00', b: 'a bordo entro le 19:00', page: 'nave' };
+      tiles = TILES_PRE;
+    } else if (st.k === 'post') {
+      now = { lab: 'Il viaggio', h: 'Alessandria, 24 dicembre 2026', line: 'La guida resta qui, per ricordare la giornata', page: 'indice', mas: 'ciao' };
+      nx = { sm: 'Rileggete', b: 'Le 11 tappe e il percorso', d: 'tutte le storie restano nella guida', page: 'indice', ic: '📖' };
+    } else if (st.k === 'alba') {
+      now = { lab: 'Ancora a bordo · sbarco alle 08:30', h: dName('0'), line: 'tra <b>' + dDur(510 - x) + '</b> si scende', page: 't0', mas: 'passaporto', pct: 0, mid: 'tappa 0 su 10' };
+      nx = { sm: 'Poi, alle ' + DT['1'][0], b: '1 · ' + dName('1'), d: dLeg('0', '1'), page: 't1', ic: '🚕' };
+    } else if (st.k === 'sera') {
+      now = { lab: 'Giornata finita', h: 'Buona serata! 🌙', line: 'La nave riparte alle 22:00', page: 'fine', mas: 'pollice', pct: 100, mid: 'tutte le tappe' };
+      nx = { sm: 'Rileggete', b: 'Le tappe di oggi', d: 'storie, foto e pose nell\'indice', page: 'indice', ic: '📖' };
+      ship = { sm: 'A bordo entro le 19:00', b: 'siete a bordo? 🛳️', page: 'nave' };
+    } else {
+      var k = st.sg[2], leg = k.indexOf('-') > 0, dest = leg ? k.split('-')[1] : k;
+      if (dest === '0' && x >= dMin('18:30')) dest = 'fine';
+      var left = dMin(st.sg[1]) - x, num = dest === 'fine' ? '🚢' : dest;
+      if (leg) {
+        var from = k.split('-')[0], car = ((MAPX.legs || {})[k] || {}).m === 'car';
+        now.lab = (car ? '🚕 In Uber' : '🚶 A piedi') + ' verso ' + (dest === 'fine' ? 'la nave' : 'la tappa ' + dest);
+        now.line = 'arrivo alle <b>' + st.sg[1] + '</b> · <span class="nw">' + dLeg(from, dest).replace(/^\S+ (Uber|a piedi) /, '').split(' · ').slice(0, 2).join(' · ') + '</span>';
+        now.mas = 'mappa';
+      } else if (dest === 'fine') {
+        now.lab = 'Al porto: rientro a bordo'; now.line = 'entro le <b>19:00</b> · ancora ' + dDur(1140 - x); now.mas = 'orologio';
+      } else {
+        now.lab = dest === '0' ? 'Sbarco · tappa 0' : 'Siete alla tappa ' + dest;
+        now.line = '<b>' + DT[dest][0] + '–' + DT[dest][1] + '</b> · ancora ' + dDur(left);
+      }
+      now.h = (dest === 'fine' ? 'Rientro a bordo' : dName(dest)); now.page = dPage(dest); now.num = num;
+      now.pct = Math.max(0, Math.min(100, (x - 510) / (1140 - 510) * 100));
+      now.mid = dest === 'fine' ? 'rientro' : 'tappa ' + dest + ' su 10';
+      var sid = (stopAt(st.n.time) || [])[0] || 'fine', sc = semOf(sid === 'dopo' ? 'fine' : sid, st.n.time);
+      if (sc) now.chip = '<span class="dc-s ' + sc + '"><i></i>' + SEMTXT[sc].slice(3).replace(/^s/, 'S') + (st.n.prova ? ' <small>(prova)</small>' : '') + '</span>';
+      var ni = DSEQ.indexOf(dest), nk = DSEQ[ni + 1];
+      if (nk) nx = { sm: nk === 'fine' ? 'Poi, entro le 19:00' : 'Poi, alle ' + DT[nk][0], b: nk === 'fine' ? '🚢 Rientro a bordo' : nk + ' · ' + dName(nk), d: dLeg(dest, nk), page: dPage(nk), ic: ((MAPX.legs || {})[dest + '-' + (nk === 'fine' ? '0' : nk)] || {}).m === 'car' ? '🚕' : '🚶' };
+    }
+    if (!ship && st.k !== 'post') { var lf = 1140 - (x || 0); ship = { sm: 'A bordo entro le 19:00', b: 'tra ' + dDur(lf), page: 'nave', urg: lf <= 60 }; }
+    h += '<a class="dnow" href="#' + now.page + '"><img class="dmas" src="' + dMas(now.mas) + '" alt=""><span class="dlab">' + now.lab + '</span>' +
+      '<b class="dh">' + now.h + '</b><span class="dline">' + now.line + '</span>' + (now.chip || '') +
+      (now.pct >= 0 ? '<span class="dbar"><i style="width:' + now.pct.toFixed(1) + '%"></i></span><span class="dbl"><span>08:30 sbarco</span><span>' + now.mid + '</span><span>19:00 a bordo</span></span>' : '') + '</a>';
+    if (nx) h += '<a class="dnx" href="#' + nx.page + '"><span class="dic">' + nx.ic + '</span><span class="dnt"><small>' + nx.sm + '</small><b>' + nx.b + '</b><small>' + (nx.d || '') + '</small></span><span class="dgo">Apri ▶</span></a>';
+    if (ship) h += '<a class="dship' + (ship.urg ? ' urg' : '') + '" href="#' + ship.page + '"><span class="dsi">🛳️</span><span><small>' + ship.sm + '</small><b>' + ship.b + '</b></span></a>';
+    h += '<div class="dtiles">' + tiles.map(function (t) { return '<a class="dtile" href="#' + t[0] + '"><span class="dte">' + t[1] + '</span><b>' + t[2] + '</b><small>' + t[3] + '</small></a>'; }).join('') + '</div>';
+    h += '<a class="dall" href="#indice"><i>☰</i><span><b>Indice della giornata</b>, percorso e strumenti</span><i>›</i></a>';
+    if (home.getAttribute('data-h') !== h) { home.innerHTML = h; home.setAttribute('data-h', h); home.setAttribute('data-k', st.k); }
+  }
+  // il cruscotto riempie lo spazio fra le barre: in alto 90 px, in basso la barra dei tasti
+  function dashFit() { var b = $('.wbnav'); if (b && home) home.style.setProperty('--dbn', (b.offsetHeight || 64) + 'px'); }
+  window.addEventListener('resize', dashFit);
+  setInterval(function () { if (current === home && !document.hidden) { renderDash(); setBnav(home); } }, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && current === home) { renderDash(); setBnav(home); } });
 
   /* ================= avvio ================= */
   route();
